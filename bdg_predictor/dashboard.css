@@ -2,7 +2,8 @@
    FlankyGoD · UNIFIED DASHBOARD · dashboard.css
    ===================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;700;800&display=swap');
+/* No external assets (no web-font import): this file must render
+   standalone and offline; font stacks fall back to monospace. */
 
 /* ── TOKENS ── */
 :root {
@@ -380,11 +381,13 @@ body {
   color: var(--dim); transition: all .2s;
 }
 .game-btn.active { background: rgba(0,255,65,.12); color: var(--neon); border-color: rgba(0,255,65,.3); }
-.bet-card { background: var(--panel); border: 1px solid var(--border2); border-radius: var(--radius); padding: 18px; }
-.bet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.bet-label { font-size: 8px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 3px; }
-.bet-val { font-size: 13px; font-weight: 700; }
-.bet-target { font-style: italic; color: var(--dim2); font-size: 11px; margin-top: 6px; }
+.tracker-card { background: var(--panel); border: 1px solid var(--border2); border-radius: var(--radius); padding: 18px; }
+.tracker-note { font-size: 10px; color: var(--dim); line-height: 1.7; margin-top: 8px; }
+.api-settings { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border2); }
+.api-label { display: block; font-size: 8px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+.api-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.api-input { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--border2); color: var(--text); border-radius: 4px; padding: 5px 8px; font-family: inherit; font-size: 11px; outline: none; }
+.api-btn { padding: 5px 10px; font-size: 9px; }
 
 /* =====================================================
    VIEW 3 — ANALYTICS
@@ -437,3 +440,8 @@ body {
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+/* Server/Direct data-mode indicator */
+.mode-badge { font-size: 10px; letter-spacing: 1px; padding: 2px 8px;
+  border: 1px solid var(--dim, #555); border-radius: 999px; color: var(--dim, #aaa);
+  white-space: nowrap; }

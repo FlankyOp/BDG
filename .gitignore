@@ -79,3 +79,6 @@ node_modules/
 # Netlify
 .netlify/
 bdg_predictor/.deploy_web/
+public/
+.pytest_cache/
+htmlcov/

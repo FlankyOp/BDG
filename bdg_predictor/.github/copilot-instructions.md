@@ -4,15 +4,15 @@
 - Use Python type hints throughout backend changes.
 - Keep logging through Python `logging` (do not replace with `print` except existing console output formatting paths).
 - Keep constants centralized in `config.py`.
-- For frontend, preserve current single-page structure in `index.html` and existing DOM ids/classes unless a task explicitly requires structural changes.
-- For `index.html`, prefer additive edits (add blocks/functions) over removing existing sections unless explicitly requested.
+- For frontend, preserve current single-page structure in `dashboard.html` and existing DOM ids/classes unless a task explicitly requires structural changes.
+- For `dashboard.html`, prefer additive edits (add blocks/functions) over removing existing sections unless explicitly requested.
 
 ## Architecture
 - Backend prediction flow is:
   WinGo API -> `data_fetcher.py` -> `pattern_detector.py` -> `probability_engine.py` -> `predictor.py` -> `main.py`.
 - Firebase writes happen through `firebase_client.py`.
 - Frontend is static and runtime-driven:
-  `index.html` + `assets/js/app.js` (+ `assets/css/styles.css` for style variants).
+  `dashboard.html` + `dashboard.css`.
 - Treat `predictor.py` as orchestrator only; keep heavy scoring logic inside `probability_engine.py` and pattern extraction in `pattern_detector.py`.
 
 ## Build and Test
@@ -25,7 +25,6 @@
   - `python main.py --sample`
 - Syntax checks commonly used in this repo:
   - `python -m compileall .\bdg_predictor`
-  - `node --check .\bdg_predictor\assets\js\app.js`
 
 ## Conventions
 - Draw numbers are 0-9.
