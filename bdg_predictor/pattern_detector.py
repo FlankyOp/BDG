@@ -7,6 +7,10 @@ import logging
 from typing import Any, List, Dict
 from collections import Counter
 from config import Config
+from wingo import (NUMBER_COLOR_MAP, NUMBER_COLORS,
+                   color_matches as _wingo_color_matches,
+                   get_color as _wingo_color, get_colors as _wingo_colors,
+                   get_size as _wingo_size)
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +24,7 @@ class SizeMapper:
         Determine size from number.
         0-4: Small, 5-9: Big
         """
-        return "Small" if number < 5 else "Big"
+        return _wingo_size(number)
     
     @staticmethod
     def numbers_to_sizes(numbers: List[int]) -> List[str]:
@@ -31,29 +35,23 @@ class SizeMapper:
 class ColorMapper:
     """Maps numbers to colors."""
     
-    COLOR_MAP = {
-        0: "Red",      # 0: Red/Violet (use Red)
-        1: "Green",    # 1: Green
-        2: "Red",      # 2: Red
-        3: "Green",    # 3: Green
-        4: "Red",      # 4: Red
-        5: "Violet",   # 5: Green/Violet (use Violet)
-            0: "Violet",   # 0: Violet
-            1: "Red",      # 1: Red
-            2: "Green",    # 2: Green
-            3: "Red",      # 3: Red
-            4: "Green",    # 4: Green
-            5: "Violet",   # 5: Violet
-            6: "Red",      # 6: Red
-            7: "Green",    # 7: Green
-            8: "Red",      # 8: Red
-            9: "Green"     # 9: Green
-    }
-    
+    COLOR_MAP = dict(NUMBER_COLOR_MAP)  # single source: wingo.py
+    COLORS_MAP = dict(NUMBER_COLORS)
+
     @staticmethod
     def get_color(number: int) -> str:
-        """Get color for a number."""
-        return ColorMapper.COLOR_MAP.get(number, "Unknown")
+        """Primary color for a number (5=Green, 0=Red)."""
+        return _wingo_color(number)
+
+    @staticmethod
+    def get_colors(number: int):
+        """All colors for a number (0=(Red,Violet), 5=(Green,Violet))."""
+        return _wingo_colors(number)
+
+    @staticmethod
+    def color_matches(predicted: str, actual_number: int) -> bool:
+        """True if predicted color hits actual number (Violet hits 0/5)."""
+        return _wingo_color_matches(predicted, actual_number)
     
     @staticmethod
     def numbers_to_colors(numbers: List[int]) -> List[str]:
@@ -159,15 +157,19 @@ class LLMSequenceAI:
 class PatternDetector:
     """Detects patterns in game results."""
     
-    def __init__(self, draws: List[int]):
+    def __init__(self, draws: List[int], isolated=None):
         """
         Initialize pattern detector.
-        
+
         Args:
             draws: List of recent draw numbers (up to 500)
+            isolated: True forces the untrained/checkpoint-disabled
+                LSTM singleton (see sequence_model.get_global_model)
+                without toggling process-global environment state.
         """
         # Draws are expected newest-first from API/main polling.
         self.draws = draws
+        self.isolated = isolated
         self.sizes = SizeMapper.numbers_to_sizes(draws)
         self.colors = ColorMapper.numbers_to_colors(draws)
     
@@ -345,44 +347,122 @@ class PatternDetector:
         return patterns
     
     def _detect_nAnB_pattern(self) -> Dict[str, Any]:
-        """
-        Detect nAnB patterns (1A1B, 2A2B, 3A3B, 4A4B).
-        A = first color repeated n times, B = second color repeated n times
-        Uses extended window and validates repetition across more samples for robust signal.
-        """
-        if len(self.colors) < 4:
-            return {"type": None, "strength": 0.0}
-        
-        # Widen from 8 → 12 for higher-confidence nAnB detection
-        recent = list(reversed(self.colors[:12]))
+        """Detect nAnB patterns (1A1B..4A4B), including in-progress runs.
 
-        # Check for patterns, prioritizing longer runs for more stable signal
-        for n in [2, 3, 4, 1]:  # Check 2A2B before 1A1B to favor more stable patterns
-            pattern_length = n * 2
-            if len(recent) >= pattern_length:
-                segment = recent[-pattern_length:]
-                first_part = segment[:n]
-                second_part = segment[n:]
-                
-                if all(c == first_part[0] for c in first_part) and \
-                   all(c == second_part[0] for c in second_part) and \
-                   first_part[0] != second_part[0]:
-                    
-                    pattern_name = f"{n}A{n}B"
-                    # Calibrated strength: longer patterns are more reliable
-                    # 2A2B: 0.72, 3A3B: 0.78, 4A4B: 0.84, 1A1B: 0.65
-                    calibrated_strength = 0.62 + n * 0.06
-                    logger.info(f"Color pattern {pattern_name} detected (strength: {calibrated_strength:.2f})")
+        Chronological run-length analysis: completed A^n B^n predicts A
+        next; a partial final run (e.g. RR GG RR G, or a lone RR G)
+        predicts the final colour continues until its run reaches n.
+        Confidence is "high" only with >=2 complete cycles of n>=2; a
+        single segment/partial is medium/low and its strength stays
+        below the probability engine's 0.65 signal threshold unless
+        corroborated by repetition. 1A1B (plain alternation) is
+        capped at medium confidence / 0.70 strength however often it
+        repeats, and needs >=2 full cycles to count at all.
+        """
+        if len(self.colors) < 3:
+            return {"type": None, "strength": 0.0}
+        recent = list(reversed(self.colors[:24]))
+        runs = []  # (colour, length) chronological
+        for c in recent:
+            if runs and runs[-1][0] == c:
+                runs[-1] = (c, runs[-1][1] + 1)
+            else:
+                runs.append((c, 1))
+        lone_partial = None
+        for n in [2, 3, 4, 1]:
+            if len(runs) < 2:
+                continue
+            last_colour, last_len = runs[-1]
+            if last_len > n:
+                continue
+            # Count consecutive full-length alternating runs ending at
+            # (or just before) the final run, two colours only.
+            colours = {last_colour}
+            full_runs = 0
+            idx = len(runs) - 1
+            if last_len == n:
+                full_runs = 1
+            idx -= 1  # full runs are counted before the final run
+            while idx >= 0 and runs[idx][1] == n:
+                colours.add(runs[idx][0])
+                if len(colours) > 2:
+                    break
+                full_runs += 1
+                idx -= 1
+            if len(colours) != 2:
+                continue
+            in_progress = last_len < n
+            # A lone complete run plus a partial next run (RR G) is
+            # a partial pattern worth reporting at low confidence;
+            # anything else needs at least two full runs, and 1A1B
+            # needs two full cycles (four alternating runs).
+            if in_progress:
+                if full_runs < 1:
+                    continue
+            elif full_runs < (4 if n == 1 else 2):
+                continue
+            cycles = full_runs // 2
+            # Next colour: continue a partial run; after a completed
+            # B run the cycle restarts with the other colour.
+            if in_progress:
+                next_colour = last_colour
+            else:
+                next_colour = runs[-2][0]
+            base = 0.55 + n * 0.04
+            strength = base + 0.08 * min(cycles, 3)
+            if cycles < 2:
+                strength = min(strength, 0.64)
+            if in_progress and full_runs < 2:
+                # Lone RR G-style partial: weakest signal.
+                strength = min(strength, 0.60)
+            confidence = "high" if cycles >= 2 else \
+                ("medium" if cycles == 1 else "low")
+            if n == 1:
+                # Repeated alternation alone never earns high
+                # confidence, however long it runs.
+                strength = min(strength, 0.70)
+                if confidence == "high":
+                    confidence = "medium"
+            result = {
+                "type": f"{n}A{n}B",
+                "strength": round(min(0.88, strength), 3),
+                "confidence": confidence,
+                "cycles": cycles,
+                "in_progress": in_progress,
+                "pattern": recent,
+                "next_color": next_colour,
+            }
+            if in_progress and full_runs < 2:
+                # Weakest signal: keep it only as a fallback, so a
+                # corroborated pattern (or a completed segment
+                # below, e.g. RRR GG reading as RR GG) wins over a
+                # lone partial reading of the same tail.
+                if lone_partial is None:
+                    lone_partial = result
+                continue
+            return result
+        # Fallback: a completed A^n B^n segment at the very end whose
+        # A run merges into a longer preceding run (run-length view
+        # rejects it). Single segment only: capped strength/confidence.
+        for n in [2, 3, 4]:
+            if len(recent) >= 2 * n:
+                segment = recent[-2 * n:]
+                first, second = segment[:n], segment[n:]
+                if (len(set(first)) == 1 and len(set(second)) == 1
+                        and first[0] != second[0]):
                     return {
-                        "type": pattern_name,
-                        "strength": min(0.88, calibrated_strength),
-                        "confidence": "high" if n >= 2 else "medium",
+                        "type": f"{n}A{n}B",
+                        "strength": 0.60,
+                        "confidence": "medium",
+                        "cycles": 1,
+                        "in_progress": False,
                         "pattern": segment,
-                        "next_color": second_part[0] if len(recent) % (2 * n) == 0 else first_part[0]
+                        "next_color": first[0],
                     }
-        
+        if lone_partial is not None:
+            return lone_partial
         return {"type": None, "strength": 0.0}
-    
+
     def _detect_color_cycle(self) -> Dict[str, Any]:
         """
         Detect repeating color cycles - ENHANCED with better sensitivity.
@@ -605,7 +685,7 @@ class PatternDetector:
         # Try to use the trained LSTM model first; fall back to Markov chain.
         try:
             from sequence_model import get_global_model  # lazy — avoids import cycle
-            deep_model = get_global_model()
+            deep_model = get_global_model(isolated=self.isolated)
             if deep_model.is_ready:
                 seq_summary = deep_model.get_summary(self.draws[:20])
                 seq_summary["source"] = "lstm"

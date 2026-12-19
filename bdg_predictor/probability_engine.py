@@ -3,8 +3,10 @@ Probability Engine Module
 Calculates weighted probabilities and confidence scores for predictions.
 """
 
+from collections import Counter
 from typing import List, Dict, Tuple, Optional, Any, cast
 from pattern_detector import SizeMapper, ColorMapper, PatternDetector
+from wingo import color_matches as _wingo_color_matches
 from config import Config
 import logging
 logger = logging.getLogger(__name__)
@@ -58,23 +60,35 @@ class ProbabilityEngine:
         return normalized
 
     def _color_family(self, color: Optional[str]) -> Optional[str]:
+        """Colour family of a colour label.
+
+        Violet is its own family (hitting 0 and 5); it is NOT Red.
+        5 counts as Green (and Violet), 0 as Red (and Violet) -- see
+        wingo.NUMBER_COLORS.
+        """
         if not color:
             return None
-
-        if str(color) == "Violet":
-            return "Red"
-        if str(color) in {"Red", "Green"}:
-            return str(color)
+        label = str(color).strip().title()
+        if label in {"Red", "Green", "Violet"}:
+            return label
         return None
 
-    def _matches_preferred_color(self, number_color: str, preferred_color: Optional[str]) -> bool:
+    def _matches_preferred_color(self, number_or_color: Any,
+                                 preferred_color: Optional[str]) -> bool:
+        """True if a candidate hits the preferred colour.
+
+        Preferred form: pass the candidate *number* (int) so dual-colour
+        semantics apply -- Violet matches 0 and 5, Red matches 0 but not
+        5, Green matches 5 but not 0.  A colour-label string is still
+        accepted for compatibility, but then only exact family equality
+        can be decided (a bare "Red" label cannot express Violet).
+        """
         if not preferred_color:
             return False
-
-        if number_color == preferred_color:
-            return True
-
-        return self._color_family(number_color) is not None and self._color_family(number_color) == self._color_family(preferred_color)
+        if isinstance(number_or_color, int) and not isinstance(number_or_color, bool):
+            return _wingo_color_matches(str(preferred_color), number_or_color)
+        family = self._color_family(str(number_or_color))
+        return family is not None and family == self._color_family(preferred_color)
 
     def _repeat_penalty_multiplier(self, number: int) -> float:
         """Return a multiplier that penalizes immediate/recent repeats."""
@@ -318,8 +332,7 @@ class ProbabilityEngine:
         if not pref_color or color_conf < 0.60:
             return 0.0
             
-        color = ColorMapper.get_color(number)
-        if self._matches_preferred_color(color, pref_color):
+        if self._matches_preferred_color(number, pref_color):
             return max(0.0, color_conf * 0.8)
         return 0.0
 
@@ -356,7 +369,6 @@ class ProbabilityEngine:
                 recent_at_offset.append(self.draws[i])
             
             if recent_at_offset:
-                from collections import Counter
                 most_common_at_peak = Counter(recent_at_offset).most_common(1)[0][0]
                 if number == most_common_at_peak:
                     score *= 1.20 # 20% spectral alignment boost
@@ -395,7 +407,7 @@ class ProbabilityEngine:
             if score >= 0.70:
                 tier = 1
             # Tier 2: Medium Signal (>50%) or Single strong Pattern (Color/Size)
-            elif score >= 0.50 or (pref_color and color_conf >= 0.70 and self._matches_preferred_color(color, pref_color)):
+            elif score >= 0.50 or (pref_color and color_conf >= 0.70 and self._matches_preferred_color(num, pref_color)):
                 tier = 2
             # Tier 3: Low Signal
             else:
@@ -522,7 +534,7 @@ class ProbabilityEngine:
         freq: Dict[int, float] = {}
         for num in self.draws:
             matches_color = preferred_color and self._matches_preferred_color(
-                ColorMapper.get_color(num), preferred_color
+                num, preferred_color
             ) and color_conf >= 0.50
             matches_size = preferred_size and SizeMapper.get_size(num) == preferred_size and size_conf >= 0.50
             

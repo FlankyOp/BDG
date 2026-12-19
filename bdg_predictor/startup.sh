@@ -89,6 +89,8 @@ if [ $? -ne 0 ]; then
 fi
 echo ""
 
+mkdir -p logs
+
 # Start the servers
 echo "[4/5] Starting servers..."
 echo ""

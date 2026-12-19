@@ -10,6 +10,7 @@ from datetime import datetime
 from pattern_detector import PatternDetector
 from probability_engine import ProbabilityEngine
 from config import Config
+from wingo import next_period_id
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class Predictor:
     BACKUP_LABEL = "Backup"
     SECTION_WIDTH = 40
     
-    def __init__(self, draws: List[int], period: Optional[str] = None, weight_profile: Optional[Dict[str, float]] = None):
+    def __init__(self, draws: List[int], period: Optional[str] = None, weight_profile: Optional[Dict[str, float]] = None, isolated: Optional[bool] = None):
         """
         Initialize predictor.
         
@@ -30,6 +31,9 @@ class Predictor:
             draws: List of recent draw numbers
             period: Current period ID
             weight_profile: Optional adaptive weight profile
+            isolated: True forces the untrained/checkpoint-disabled
+                LSTM singleton for pattern analysis (sample/backtest
+                isolation without environment toggling).
         """
         if not draws:
             raise ValueError("Predictor requires at least one draw")
@@ -42,7 +46,8 @@ class Predictor:
         self.weight_profile = weight_profile
         
         # Initialize components
-        self.pattern_detector = PatternDetector(draws)
+        self.isolated = isolated
+        self.pattern_detector = PatternDetector(draws, isolated=isolated)
         self.patterns = self.pattern_detector.analyze_all_patterns()
         self.features = self._feature_engineering(draws)
         self.probability_engine = ProbabilityEngine(draws, self.patterns, weight_profile=weight_profile)
@@ -84,8 +89,13 @@ class Predictor:
             "number": prediction["number"],
             "size": prediction["size"],
             "color": prediction["color"],
+            # Legacy key names kept for compatibility; these are uncalibrated
+            # model scores, NOT measured accuracy/confidence.
             "accuracy": f"{float(accuracy_percentage):.1f}%",
             "accuracy_value": float(accuracy_percentage),
+            "score": round(float(accuracy_percentage) / 100.0, 4),
+            "score_value": float(accuracy_percentage),
+            "calibrated": False,
             "method": prediction.get("method"),
             "reasoning": prediction.get("reasoning"),
         }
@@ -137,6 +147,8 @@ class Predictor:
             "current_period": self.period,
             "next_period": next_period,
             "draws_used": len(self.draws),
+            "calibrated": False,
+            "disclaimer": "Scores are uncalibrated model scores, not measured accuracy or betting advice.",
             "scoring_profile": "hierarchical_color_size_number_v3",
             "learning_weights": self.probability_engine.weights,
             "primary_prediction": self._prediction_entry(primary),
@@ -261,43 +273,30 @@ class Predictor:
     # ==================== SUMMARY ====================
     
     def _generate_summary(self, predictions: List[Dict[str, Any]]) -> Dict[str, str]:
-        """Generate summary with best bets."""
+        """Generate summary of top picks (not betting advice)."""
         primary, alternative, backup = self._select_prediction_slots(predictions)
         alt = alternative or primary
         backup_pick = backup or alt
-        acc_val = float(primary.get('accuracy_value', 0.0))
+        acc_val = float(primary.get('accuracy_value', primary.get('accuracy_percentage', 0.0)) or 0.0)
         return {
-            "best_bet": f"NUMBER {primary['number']} ({primary['color']}, {primary['size']})",
-            "alternative_bet": f"NUMBER {alt['number']} ({alt['color']}, {alt['size']})",
-            "backup_bet": f"NUMBER {backup_pick['number']} ({backup_pick['color']}, {backup_pick['size']})",
-            "combined_strategy": (
-                f"Play {primary['number']} with "
-                f"{acc_val:.0f}% "
-                f"confidence. Backup with {alt['number']} if needed."
+            "primary_pick": f"NUMBER {primary['number']} ({primary['color']}, {primary['size']})",
+            "alternative_pick": f"NUMBER {alt['number']} ({alt['color']}, {alt['size']})",
+            "backup_pick": f"NUMBER {backup_pick['number']} ({backup_pick['color']}, {backup_pick['size']})",
+            "note": (
+                f"Primary model score {acc_val:.0f} (uncalibrated; not a win "
+                f"probability). Treat outcomes as random unless a backtest "
+                f"on real history shows otherwise."
             )
         }
     
     # ==================== UTILITIES ====================
     
     def _calculate_next_period(self) -> str:
-        """Calculate next period ID."""
+        """Calculate next period ID (shared date-aware helper)."""
         if not self.period:
             return "UNKNOWN"
-        
-        period_str = str(self.period)
-        try:
-            period_int = int(period_str)
-            return str(period_int + 1)
-        except ValueError:
-            match = re.search(r"(\d+)$", period_str)
-            if not match:
-                return period_str
+        return next_period_id(self.period) or str(self.period).strip()
 
-            suffix = match.group(1)
-            prefix = period_str[:-len(suffix)]
-            next_suffix = str(int(suffix) + 1).zfill(len(suffix))
-            return f"{prefix}{next_suffix}"
-    
     def format_output(self, prediction: Dict[str, Any]) -> str:
         """
         Format prediction for console display.
@@ -323,7 +322,7 @@ class Predictor:
         output.append(f"Number:   {primary['number']}")
         output.append(f"Size:     {primary['size']}")
         output.append(f"Color:    {primary['color']}")
-        output.append(f"Accuracy: {primary['accuracy']}\n")
+        output.append(f"Score (uncalibrated): {primary['accuracy']}\n")
         
         if prediction["alternative_prediction"]:
             output.append(f"{self.ALTERNATIVE_LABEL.upper()} PREDICTION")
@@ -332,7 +331,7 @@ class Predictor:
             output.append(f"Number:   {alt['number']}")
             output.append(f"Size:     {alt['size']}")
             output.append(f"Color:    {alt['color']}")
-            output.append(f"Accuracy: {alt['accuracy']}\n")
+            output.append(f"Score (uncalibrated): {alt['accuracy']}\n")
         
         backup_prediction = prediction.get("backup_prediction") or prediction.get("strong_possibility")
         if backup_prediction:
@@ -341,7 +340,7 @@ class Predictor:
             output.append(f"Number:   {backup_prediction['number']}")
             output.append(f"Size:     {backup_prediction['size']}")
             output.append(f"Color:    {backup_prediction['color']}")
-            output.append(f"Accuracy: {backup_prediction['accuracy']}\n")
+            output.append(f"Score (uncalibrated): {backup_prediction['accuracy']}\n")
         
         # 500-Draw Analysis Predictions
         alt_preds = prediction.get("alt_predictions", {})
@@ -385,10 +384,10 @@ class Predictor:
         output.append("FINAL SUMMARY")
         output.append("-" * self.SECTION_WIDTH)
         summary = prediction["summary"]
-        output.append(f"Best Bet:           {summary['best_bet']}")
-        output.append(f"Alternative Bet:    {summary['alternative_bet']}")
-        output.append(f"Backup Bet:         {summary['backup_bet']}\n")
-        output.append(f"Strategy:           {summary['combined_strategy']}")
+        output.append(f"Primary Pick:       {summary['primary_pick']}")
+        output.append(f"Alternative Pick:   {summary['alternative_pick']}")
+        output.append(f"Backup Pick:        {summary['backup_pick']}\n")
+        output.append(f"Note:               {summary['note']}")
         
         output.append("\n" + "="*60)
         output.append(f"Generated: {prediction['timestamp']}")
@@ -417,8 +416,8 @@ class Predictor:
             "best_number":       prediction["primary_prediction"]["number"],
             "best_size":         prediction["primary_prediction"]["size"],
             "best_color":        prediction["primary_prediction"]["color"],
-            "confidence":        prediction["primary_prediction"]["accuracy"],
-            "confidence_value":  prediction["primary_prediction"].get("accuracy_value", 0.0),
+            "score":             prediction["primary_prediction"].get("score", 0.0),
+            "calibrated":        False,
             "alternative_number": alt["number"],
             "backup_number":     backup["number"],
         }
