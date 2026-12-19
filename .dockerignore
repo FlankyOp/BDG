@@ -1,0 +1,67 @@
+.git
+.github
+# Secrets must never enter the image, at any depth.
+.env
+.env.*
+.env*
+**/.env
+**/.env.*
+**/.env*
+**/*.env
+**/*.env.*
+**/*.log
+**/*.bak
+**/token.txt
+**/*token*.txt
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.ppk
+**/*.keystore
+**/*.jks
+**/*.kdbx
+**/*.gpg
+**/id_rsa*
+**/id_ed25519*
+**/id_ecdsa*
+**/id_dsa*
+**/.ssh/
+**/.aws/
+**/*.token
+**/firebase*.json
+**/service-account*.json
+**/*service-account*.json
+**/*service_account*.json
+**/*[Cc]redentials*.json
+**/*credentials*.json
+**/credentials*
+**/*secret*
+**/firebase-adminsdk*.json
+**/credentials.json
+**/secret.json
+secrets/
+**/secrets/
+*.key
+*.pem
+# Model checkpoints are large binaries and may embed training data;
+# the image creates an empty models/ dir instead.
+**/*.pt
+**/*.pth
+**/*.ckpt
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+logs/
+**/logs/
+.netlify/
+public/
+tests/
+*.log
+# The example file documents variable names only (no real values);
+# re-include only the root example after the broad exclusions above.
+# Docker applies the last matching pattern, so this must stay last;
+# nested .env.example files stay excluded.
+!.env.example
