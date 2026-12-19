@@ -4,7 +4,457 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FlankyOp · Unified Dashboard</title>
-  <link rel="stylesheet" href="dashboard.css">
+  <!-- Styles inlined so this single file works standalone on a phone.
+     Kept identical to dashboard.css (enforced by tests). -->
+<style>
+/* =====================================================
+   FlankyGoD · UNIFIED DASHBOARD · dashboard.css
+   ===================================================== */
+
+/* No external assets (no web-font import): this file must render
+   standalone and offline; font stacks fall back to monospace. */
+
+/* ── TOKENS ── */
+:root {
+  --bg:       #04080f;
+  --panel:    #080e1c;
+  --panel2:   #0b1220;
+  --border:   #162030;
+  --border2:  #1e3050;
+  --neon:     #00ff41;
+  --cyan:     #00e5ff;
+  --red:      #ff3333;
+  --violet:   #b800e6;
+  --gold:     #ffd700;
+  --text:     #c9d1d9;
+  --dim:      #3a5070;
+  --dim2:     #5a7090;
+  --radius:   12px;
+  --radius-sm:6px;
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  background-image: radial-gradient(ellipse 120% 60% at 50% -10%, #001428 0%, transparent 60%);
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* =====================================================
+   NAVBAR
+   ===================================================== */
+#navbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 100;
+  background: rgba(6, 12, 24, 0.95);
+  border-bottom: 1px solid var(--border2);
+  backdrop-filter: blur(16px);
+  display: flex; align-items: center;
+}
+.nav-logo {
+  padding: 0 22px;
+  font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 900;
+  color: #fff; white-space: nowrap;
+  border-right: 1px solid var(--border2);
+  height: 100%; display: flex; align-items: center; gap: 8px;
+  letter-spacing: 2px;
+}
+.nav-logo .accent { color: var(--neon); text-shadow: 0 0 12px rgba(0,255,65,.5); }
+.nav-tabs { display: flex; height: 100%; flex: 1; overflow-x: auto; }
+.nav-tab {
+  height: 100%; padding: 0 20px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+  border: none; background: transparent; color: var(--dim); transition: all .2s;
+  border-bottom: 2px solid transparent; white-space: nowrap; flex-shrink: 0;
+}
+.nav-tab:hover { color: var(--text); background: rgba(255,255,255,.03); }
+.nav-tab.active { color: var(--neon); border-bottom-color: var(--neon); background: rgba(0,255,65,.04); }
+.nav-tab .badge {
+  display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 3px;
+  font-size: 8px; background: var(--border2); color: var(--dim); vertical-align: middle;
+}
+.nav-tab.active .badge { background: rgba(0,255,65,.15); color: var(--neon); }
+.nav-status {
+  margin-left: auto; padding: 0 18px;
+  display: flex; align-items: center; gap: 12px;
+  border-left: 1px solid var(--border2); height: 100%;
+  flex-shrink: 0;
+}
+.conn-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  display: inline-block; flex-shrink: 0; transition: all .4s;
+}
+.conn-dot.live   { background: var(--neon); box-shadow: 0 0 6px var(--neon); animation: blink 1.8s infinite; }
+.conn-dot.trying { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.conn-dot.err    { background: var(--red);  box-shadow: 0 0 6px var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+.conn-label { font-size: 10px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+.live-period { font-size: 11px; font-weight: 700; color: var(--neon); font-family:'Orbitron',monospace; }
+
+/* =====================================================
+   TICKER
+   ===================================================== */
+#ticker {
+  position: fixed; top: 52px; left: 0; right: 0; height: 34px; z-index: 99;
+  background: #050a14; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; overflow: hidden;
+}
+.ticker-label {
+  flex-shrink: 0; padding: 0 14px; font-size: 9px; font-weight: 700;
+  letter-spacing: 1.5px; color: var(--neon); border-right: 1px solid var(--border2);
+  height: 100%; display: flex; align-items: center;
+  background: rgba(0,255,65,.05);
+}
+#ticker-track { flex: 1; overflow: hidden; position: relative; height: 100%; }
+#ticker-inner {
+  display: flex; gap: 20px; align-items: center; height: 100%;
+  white-space: nowrap; will-change: transform;
+}
+.tick-item { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; }
+.tick-ball {
+  width: 22px; height: 22px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-weight: 800; font-size: 10px;
+  color: #fff; box-shadow: inset 0 -2px 4px rgba(0,0,0,.5);
+}
+.tc-red    { background: var(--red); }
+.tc-green  { background: var(--neon); color: #000; }
+.tc-violet { background: linear-gradient(135deg, var(--red) 50%, var(--violet) 50%); }
+.tc-gv     { background: linear-gradient(135deg, var(--neon) 50%, var(--violet) 50%); color:#000; }
+.tick-sep { color: var(--border2); font-size: 14px; }
+.tick-meta { font-size: 9px; color: var(--dim); }
+
+/* =====================================================
+   VIEWS LAYOUT
+   ===================================================== */
+#content {
+  position: fixed; top: 86px; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+}
+.view { display: none; width: 100%; height: 100%; overflow-y: auto; }
+/* Each view needs its own display type when active */
+#view-home.active      { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+#view-engine.active    { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 16px; padding: 20px; overflow-y: auto; }
+#view-analytics.active { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px; overflow-y: auto; }
+#view-history.active   { display: block; padding: 24px; overflow-y: auto; }
+
+/* =====================================================
+   SHARED COMPONENTS
+   ===================================================== */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.panel-header {
+  padding: 12px 18px; font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--dim);
+  border-bottom: 1px solid var(--border);
+}
+.section-title {
+  font-family: 'Orbitron', monospace; font-size: 12px;
+  font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text); margin-bottom: 14px;
+}
+.tag {
+  display: inline-flex; align-items: center; padding: 2px 7px;
+  border-radius: 3px; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+}
+.tag-green { background: rgba(0,255,65,.12); color: var(--neon); border: 1px solid rgba(0,255,65,.25); }
+.tag-cyan  { background: rgba(0,229,255,.12); color: var(--cyan); border: 1px solid rgba(0,229,255,.25); }
+.tag-violet{ background: rgba(184,0,230,.12); color: var(--violet); border: 1px solid rgba(184,0,230,.25); }
+.tag-gold  { background: rgba(255,215,0,.12);  color: var(--gold);  border: 1px solid rgba(255,215,0,.25); }
+.tag-red   { background: rgba(255,51,51,.12); color: var(--red); border: 1px solid rgba(255,51,51,.25); }
+
+/* Ball */
+.ball {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 50%; font-weight: 800;
+  font-size: 14px; color: #fff; flex-shrink: 0;
+  box-shadow: inset 0 -2px 5px rgba(0,0,0,.5);
+}
+.ball-sm { width: 24px; height: 24px; font-size: 10px; }
+.ball-lg { width: 52px; height: 52px; font-size: 22px; font-weight: 900; }
+.br { background: var(--red); }
+.bg { background: var(--neon); color: #000; }
+.bv { background: linear-gradient(135deg, var(--red) 50%, var(--violet) 50%); }
+.bgv{ background: linear-gradient(135deg, var(--neon) 50%, var(--violet) 50%); color:#000; }
+
+/* Badge */
+.bdg {
+  display:inline-block; padding: 2px 6px; border-radius: 3px;
+  font-size:10px; font-weight:700; text-transform:uppercase;
+}
+.bdg-r { background:rgba(255,51,51,.15); color:var(--red); }
+.bdg-g { background:rgba(0,255,65,.12); color:var(--neon); }
+.bdg-v { background:rgba(184,0,230,.15); color:var(--violet); }
+.bdg-b { background:rgba(255,215,0,.12); color:var(--gold); }
+.bdg-s { background:rgba(0,229,255,.12); color:var(--cyan); }
+
+/* Stat card */
+.stat-card {
+  background: var(--panel); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 18px; text-align: center;
+}
+.stat-label { font-size: 9px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 8px; }
+.stat-val { font-family: 'Orbitron', monospace; font-size: 28px; font-weight: 700; }
+.stat-sub { font-size: 9px; color: var(--dim); margin-top: 6px; }
+.val-green { color: var(--neon); text-shadow: 0 0 12px rgba(0,255,65,.4); }
+.val-red   { color: var(--red); text-shadow: 0 0 12px rgba(255,51,51,.4); }
+.val-gold  { color: var(--gold); }
+.val-cyan  { color: var(--cyan); }
+
+/* Confidence bar */
+.conf-track { flex: 1; height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+.conf-fill  { height: 100%; border-radius: 3px; transition: width .6s ease; }
+
+/* Prediction box */
+.pred-box {
+  background: var(--panel); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 20px;
+}
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.data-table thead th {
+  background: var(--panel2); padding: 9px 11px; text-align: left;
+  font-family: 'Orbitron', monospace; font-size: 8px; letter-spacing: 2px;
+  color: var(--dim2); text-transform: uppercase; position: sticky; top: 0; z-index: 1;
+}
+.data-table tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+.data-table tbody tr:hover { background: rgba(255,255,255,.02); }
+.data-table tbody td { padding: 8px 11px; }
+
+/* Prediction Matrix (S/C/N) */
+.matrix-wrap { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
+.matrix-chip {
+  width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center; font-size: 8px;
+  font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--dim);
+  background: rgba(255,255,255,.02); transition: all .2s;
+}
+.matrix-chip.hit { background: rgba(0,255,65,.15); color: var(--neon); border-color: rgba(0,255,65,.4); box-shadow: 0 0 8px rgba(0,255,65,.1); }
+
+/* Hot/Cold grid */
+.hc-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.hc {
+  width: 48px; height: 48px; border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2px; font-size: 13px; font-weight: 800;
+  border: 1px solid; transition: all .2s;
+}
+.hc span { font-size: 8px; font-weight: 400; }
+.hc.hot  { background: rgba(255,51,51,.15); border-color: rgba(255,51,51,.3); color: var(--red); }
+.hc.warm { background: rgba(255,215,0,.1);  border-color: rgba(255,215,0,.3); color: var(--gold); }
+.hc.cold { background: rgba(0,229,255,.08); border-color: rgba(0,229,255,.2); color: var(--cyan); }
+.hc.ice  { background: rgba(30,48,80,.3);   border-color: var(--border);      color: var(--dim2); }
+
+/* Bar Charts */
+.brow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.blbl { font-size: 10px; min-width: 52px; color: var(--dim2); text-transform: capitalize; }
+.btrk { flex: 1; height: 20px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.bfil { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 9px; color: rgba(255,255,255,.7); min-width: 20px; transition: width .6s ease; }
+.bpct { font-size: 10px; min-width: 36px; text-align: right; }
+
+/* Streak card */
+.scard { background: var(--panel2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 16px; }
+.scard-title { font-size: 9px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 8px; }
+.schip { display: inline-block; margin: 2px 3px; padding: 3px 9px; border-radius: 4px; font-size: 10px; border: 1px solid; }
+
+/* Button */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+  border: 1px solid; border-radius: var(--radius-sm); cursor: pointer;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; transition: all .2s; text-transform: uppercase;
+}
+.btn-green { background: rgba(0,255,65,.1); color: var(--neon); border-color: rgba(0,255,65,.3); }
+.btn-green:hover { background: rgba(0,255,65,.2); }
+.btn-cyan  { background: rgba(0,229,255,.1); color: var(--cyan);  border-color: rgba(0,229,255,.3); }
+.btn-cyan:hover  { background: rgba(0,229,255,.2); }
+
+/* Loading spinner */
+.ld-ring {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid var(--border2); border-top-color: var(--neon);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =====================================================
+   VIEW 1 — HOME
+   ===================================================== */
+#view-home {
+  padding: 32px 24px;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, #001a0a 0%, transparent 60%);
+}
+.home-hero { text-align: center; }
+.home-hero h1 {
+  font-family: 'Orbitron', monospace; font-size: clamp(24px, 4vw, 44px);
+  font-weight: 900; color: #fff; letter-spacing: 4px;
+}
+.home-hero h1 .accent { color: var(--neon); text-shadow: 0 0 24px rgba(0,255,65,.5); }
+.home-hero p { color: var(--dim); font-size: 13px; margin-top: 8px; letter-spacing: 1px; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; width: 100%; max-width: 960px; }
+.dash-card {
+  background: var(--panel); border: 1px solid var(--border2);
+  border-radius: 14px; padding: 26px; cursor: pointer; transition: all .25s; position: relative; overflow: hidden;
+}
+.dash-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.dash-card.c-a::before { background: linear-gradient(90deg, var(--neon), var(--cyan)); }
+.dash-card.c-b::before { background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.dash-card.c-c::before { background: linear-gradient(90deg, var(--gold), var(--red)); }
+.dash-card:hover { border-color: var(--neon); transform: translateY(-3px); box-shadow: 0 14px 40px rgba(0,255,65,.1); }
+.card-icon { font-size: 36px; margin-bottom: 12px; }
+.card-title { font-family: 'Orbitron', monospace; font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+.card-desc { font-size: 11px; color: var(--dim); line-height: 1.75; }
+.card-tags { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+.open-btn {
+  margin-top: 18px; width: 100%; padding: 10px; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  cursor: pointer; border: none; transition: all .2s;
+}
+.c-a .open-btn { background: rgba(0,255,65,.12); color: var(--neon); border: 1px solid rgba(0,255,65,.3); }
+.c-b .open-btn { background: rgba(0,229,255,.12); color: var(--cyan);  border: 1px solid rgba(0,229,255,.3); }
+.c-c .open-btn { background: rgba(255,215,0,.12); color: var(--gold);  border: 1px solid rgba(255,215,0,.3); }
+.c-a .open-btn:hover { background: rgba(0,255,65,.25); }
+.c-b .open-btn:hover { background: rgba(0,229,255,.25); }
+.c-c .open-btn:hover { background: rgba(255,215,0,.25); }
+.home-recent {
+  width: 100%; max-width: 960px; background: var(--panel);
+  border: 1px solid var(--border2); border-radius: 14px; padding: 20px;
+}
+.recent-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.r-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  background: var(--panel2); border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 10px;
+}
+.r-chip-period { color: var(--dim); }
+
+/* =====================================================
+   VIEW 2 — ENGINE (main prediction)
+   ===================================================== */
+.engine-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.engine-left { display: flex; flex-direction: column; gap: 16px; }
+.engine-right { display: flex; flex-direction: column; gap: 16px; }
+.pred-main {
+  background: var(--panel); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 20px;
+}
+.pred-target { font-size: 9px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+.pred-issue { font-family: 'Orbitron', monospace; font-size: 16px; color: var(--text); margin-bottom: 18px; }
+.pred-ball-wrap { text-align: center; margin-bottom: 16px; }
+.pred-ball-big {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 80px; height: 80px; border-radius: 50%; font-size: 38px;
+  font-weight: 900; color: #fff; box-shadow: 0 0 30px rgba(0,255,65,.3);
+  transition: all .4s;
+}
+.pred-sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pred-sub-card { background: var(--panel2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+.pred-sub-label { font-size: 8px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 4px; }
+.pred-sub-val { font-size: 16px; font-weight: 700; }
+.top3-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.top3-chip {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+  background: var(--panel2); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  font-size: 10px;
+}
+.source-pill {
+  display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 8px;
+  font-weight: 700; letter-spacing: 1px; background: var(--border2); color: var(--dim2);
+  margin: 2px;
+}
+.timer-wrap { display: flex; align-items: center; gap: 16px; }
+.timer-svg-wrap { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+.timer-svg { transform: rotate(-90deg); width: 56px; height: 56px; }
+.timer-circle { fill: none; stroke-width: 5; stroke: var(--border); }
+.timer-progress { fill: none; stroke-width: 5; stroke: var(--neon); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.timer-num {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; color: var(--text);
+}
+.live-stream-table { overflow-y: auto; max-height: 340px; }
+.game-sel { display: flex; gap: 8px; padding: 14px; border-bottom: 1px solid var(--border); }
+.game-btn {
+  padding: 5px 14px; border-radius: var(--radius-sm); font-family: inherit; font-size: 11px;
+  font-weight: 700; cursor: pointer; border: 1px solid var(--border2); background: transparent;
+  color: var(--dim); transition: all .2s;
+}
+.game-btn.active { background: rgba(0,255,65,.12); color: var(--neon); border-color: rgba(0,255,65,.3); }
+.tracker-card { background: var(--panel); border: 1px solid var(--border2); border-radius: var(--radius); padding: 18px; }
+.tracker-note { font-size: 10px; color: var(--dim); line-height: 1.7; margin-top: 8px; }
+.api-settings { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border2); }
+.api-label { display: block; font-size: 8px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+.api-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.api-input { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--border2); color: var(--text); border-radius: 4px; padding: 5px 8px; font-family: inherit; font-size: 11px; outline: none; }
+.api-btn { padding: 5px 10px; font-size: 9px; }
+
+/* =====================================================
+   VIEW 3 — ANALYTICS
+   ===================================================== */
+.analytics-full { grid-column: 1 / -1; }
+.streaks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tabs-inner { display: flex; gap: 8px; margin-bottom: 14px; }
+.tab-inner-btn {
+  padding: 5px 14px; border-radius: var(--radius-sm); font-family: inherit;
+  font-size: 10px; font-weight: 700; cursor: pointer; border: 1px solid var(--border2);
+  background: transparent; color: var(--dim); transition: all .2s;
+}
+.tab-inner-btn.active { background: rgba(0,229,255,.12); color: var(--cyan); border-color: rgba(0,229,255,.3); }
+.tab-inner-pane { display: none; }
+.tab-inner-pane.active { display: block; }
+
+/* =====================================================
+   VIEW 4 — HISTORY
+   ===================================================== */
+.hist-filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.hist-table-wrap { border-radius: var(--radius); border: 1px solid var(--border2); overflow: hidden; }
+.hist-scroll { max-height: calc(100vh - 260px); overflow-y: auto; }
+
+/* =====================================================
+   UTILITY
+   ===================================================== */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mt-4 { margin-top: 16px; }
+.p-3 { padding: 12px; }
+.p-4 { padding: 16px; }
+.text-xs { font-size: 10px; }
+.text-sm { font-size: 12px; }
+.text-dim { color: var(--dim); }
+.text-dim2 { color: var(--dim2); }
+.text-neon  { color: var(--neon); }
+.text-red   { color: var(--red);  }
+.text-gold  { color: var(--gold); }
+.text-cyan  { color: var(--cyan); }
+.text-violet{ color: var(--violet); }
+.font-orb { font-family: 'Orbitron', monospace; }
+.w-full { width: 100%; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+/* Server/Direct data-mode indicator */
+.mode-badge { font-size: 10px; letter-spacing: 1px; padding: 2px 8px;
+  border: 1px solid var(--dim, #555); border-radius: 999px; color: var(--dim, #aaa);
+  white-space: nowrap; }
+</style>
 </head>
 <body>
 
@@ -23,6 +473,7 @@
     <div class="conn-label">
       <span class="conn-dot trying" id="conn-dot"></span>
       <span id="conn-txt">Connecting...</span>
+      <span class="mode-badge" id="mode-indicator">Mode: …</span>
     </div>
     <div class="live-period" id="live-period">——</div>
   </div>
@@ -56,11 +507,11 @@
       <div class="dash-card c-a" onclick="showView('engine')">
         <div class="card-icon">⚡</div>
         <div class="card-title">BDG ENGINE</div>
-        <div class="card-desc">Full live prediction. LSTM + pattern analysis, Martingale auto-bet, per-round accuracy tracking, top-3 predictions.</div>
+        <div class="card-desc">Live prediction scores (uncalibrated - not measured accuracy), pattern analysis and read-only accuracy tracking. Betting outcomes are random; this dashboard is read-only and places no orders.</div>
         <div class="card-tags">
           <span class="tag tag-green">LIVE API</span>
           <span class="tag tag-green">LSTM</span>
-          <span class="tag tag-gold">MARTINGALE</span>
+          <span class="tag tag-gold">READ-ONLY</span>
         </div>
         <button class="open-btn">▶ OPEN ENGINE</button>
       </div>
@@ -109,18 +560,18 @@
       </div>
       <div class="stat-card">
         <div class="stat-label">🔢 Number Acc <span class="text-dim2" style="font-size:9px">(any of top-3)</span></div>
-        <div class="stat-val val-red" id="stat-num-acc">0%</div>
-        <div class="stat-sub" id="stat-num-sub">0 H / 0 M</div>
+        <div class="stat-val val-red" id="stat-num-acc">—</div>
+        <div class="stat-sub" id="stat-num-sub">insufficient data</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">📏 Size Acc</div>
-        <div class="stat-val val-red" id="stat-size-acc">0%</div>
-        <div class="stat-sub" id="stat-size-sub">0 H / 0 M</div>
+        <div class="stat-val val-red" id="stat-size-acc">—</div>
+        <div class="stat-sub" id="stat-size-sub">insufficient data</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">🎨 Color Acc</div>
-        <div class="stat-val val-red" id="stat-color-acc">0%</div>
-        <div class="stat-sub" id="stat-color-sub">0 H / 0 M</div>
+        <div class="stat-val val-red" id="stat-color-acc">—</div>
+        <div class="stat-sub" id="stat-color-sub">insufficient data</div>
       </div>
     </div>
 
@@ -161,8 +612,8 @@
 
         <div style="margin-top:14px">
           <div class="flex items-center justify-between" style="margin-bottom:6px">
-            <span class="text-xs text-dim">CONFIDENCE</span>
-            <span class="text-xs text-neon" id="pred-conf-pct">0%</span>
+            <span class="text-xs text-dim">CONFIDENCE (UNCALIBRATED SCORE)</span>
+            <span class="text-xs text-neon" id="pred-conf-pct">—</span>
           </div>
           <div class="conf-track"><div class="conf-fill" id="pred-conf-bar" style="width:0%;background:var(--neon)"></div></div>
         </div>
@@ -183,72 +634,29 @@
         </div>
       </div>
 
-      <!-- Bet Assistant -->
-      <div class="bet-card">
-        <div class="flex items-center justify-between" style="margin-bottom:12px">
-          <div class="section-title" style="margin-bottom:0">BET ASSISTANT (SIM)</div>
-          <select id="bet-type" class="game-btn" style="border-radius:4px;padding:4px 8px;font-size:10px" onchange="updateBetDisplay()">
-            <option value="number">Number (9× top-3)</option>
-            <option value="size" selected>Size (1.95×)</option>
-            <option value="color">Color (1.95×)</option>
-          </select>
-        </div>
-        <div class="bet-grid">
-          <div>
-            <div class="bet-label">Balance (Rs)</div>
-            <input id="bet-balance-input" type="number" min="0" value="1000"
-              style="background:var(--panel2);border:1px solid var(--border2);color:var(--neon);
-                     border-radius:4px;padding:4px 8px;width:100%;font-family:inherit;font-size:13px;
-                     font-weight:700;outline:none;"
-              onchange="applyBetSettings()">
+      <!-- Read-only accuracy tracker + operator API setting -->
+      <div class="tracker-card">
+        <div class="section-title">ACCURACY TRACKER (READ-ONLY)</div>
+        <div class="text-xs" id="accuracy-last">No prediction scored yet.</div>
+        <p class="tracker-note">Read-only hit/miss tracking only &mdash; no orders are
+          placed. Betting outcomes are random and past scores do not predict future draws.</p>
+        <div class="api-settings">
+          <label class="api-label" for="api-base-input">Model API base (operator setting)</label>
+          <div class="api-row">
+            <input id="api-base-input" class="api-input" type="url" spellcheck="false"
+              placeholder="http://127.0.0.1:8787">
+            <button onclick="saveApiBase()" class="btn btn-green api-btn">SAVE</button>
+            <button onclick="clearApiBase()" class="btn btn-cyan api-btn">CLEAR</button>
           </div>
-          <div>
-            <div class="bet-label">Stake / number (Rs)</div>
-            <input id="bet-stake-input" type="number" min="1" value="10"
-              style="background:var(--panel2);border:1px solid var(--border2);color:var(--gold);
-                     border-radius:4px;padding:4px 8px;width:100%;font-family:inherit;font-size:13px;
-                     font-weight:700;outline:none;"
-              onchange="applyBetSettings()">
-          </div>
+          <div class="text-xs text-dim" id="api-base-status"></div>
+          <p class="tracker-note">Set here explicitly (stored in this browser) or via
+            operator-injected BDG_CONFIG. URL parameters cannot change the API origin,
+            so a shared link cannot redirect this dashboard. If the API is
+            unreachable (e.g. this file opened alone on a phone), the dashboard
+            falls back to Direct mode: it fetches draws from the draw endpoint
+            in the browser and predicts client-side with a simplified,
+            uncalibrated model.</p>
         </div>
-        
-        <!-- Sure Shot Filter -->
-        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border2);display:flex;align-items:center;gap:10px">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-            <input type="checkbox" id="bet-sureshot-toggle" onchange="updateBetDisplay()">
-            <span class="text-xs text-neon" style="font-weight:700">Sure Shot Only</span>
-          </label>
-          <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
-            <span class="text-xs text-dim">Min Conf:</span>
-            <input id="bet-sureshot-min" type="number" min="50" max="100" value="85"
-              style="background:var(--panel2);border:1px solid var(--border2);color:var(--text);
-                     border-radius:4px;padding:2px 6px;width:40px;font-family:inherit;font-size:11px;
-                     text-align:center;outline:none;"
-              onchange="updateBetDisplay()">
-            <span class="text-xs text-dim">%</span>
-          </div>
-        </div>
-
-        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
-          <span class="text-xs text-dim2" id="bet-next-label">Total outlay: Rs 30</span>
-          <button onclick="applyBetSettings()" class="btn btn-green" style="padding:3px 10px;font-size:9px">✓ APPLY</button>
-        </div>
-
-        <!-- Live bet plan -->
-        <div id="bet-plan-display" style="margin-top:10px;padding:10px;background:var(--panel2);border-radius:8px;border:1px solid var(--border2);min-height:54px">
-          <span class="text-xs text-dim">Waiting for prediction...</span>
-        </div>
-
-        <!-- Master Autobot Control -->
-        <div style="margin-top:12px;padding:10px;background:rgba(0,0,0,0.3);border-radius:8px;border:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-            <input type="checkbox" id="bet-autobot-toggle" style="transform:scale(1.2)">
-            <span class="text-xs text-green" style="font-weight:700;letter-spacing:1px">MASTER AUTO-BOT</span>
-          </label>
-          <span id="autobot-status" class="text-xs text-dim">Idle</span>
-        </div>
-
-        <div class="mt-2 text-xs" id="bet-last" style="margin-top:8px">No bet settled yet.</div>
       </div>
     </div>
 
@@ -258,7 +666,7 @@
         <div class="panel-header flex items-center justify-between">
           <span>LIVE RESULT STREAM</span>
           <div class="game-sel" style="padding:0;border:none;gap:4px">
-            <button class="game-btn active" onclick="switchGame('WinGo_30S',this)">30s</button>
+            <button class="game-btn" onclick="switchGame('WinGo_30S',this)">30s</button>
             <button class="game-btn active" onclick="switchGame('WinGo_1M',this)">1m</button>
             <button class="game-btn" onclick="switchGame('WinGo_3M',this)">3m</button>
             <button class="game-btn" onclick="switchGame('WinGo_5M',this)">5m</button>
@@ -324,7 +732,7 @@
     <div class="panel analytics-full">
       <div class="panel-header">🧠 ML HYBRID SCORE</div>
       <div style="padding:18px" id="ml-score-content">
-        <span class="text-dim text-xs">Loading...</span>
+        <span class="text-dim text-xs">ML score not available yet.</span>
       </div>
     </div>
   </div>
@@ -363,14 +771,496 @@
 </div><!-- #content -->
 
 <script>
+/* Operator config injection point: a deployment may set
+   window.BDG_CONFIG = { apiBase: 'https://…' } in a script placed
+   before this one (or edit the line below). */
+window.BDG_CONFIG = window.BDG_CONFIG || {};
+</script>
+<script>
 /* ══════════════════════════════════════════════
    CONFIG
 ══════════════════════════════════════════════ */
-const MODEL_API = 'http://127.0.0.1:8787';
+/* API base resolution order: operator-injected window.BDG_CONFIG.apiBase,
+   then localStorage 'bdg_api_base' (written only by the explicit API
+   setting in the UI), then the loopback default. URL query parameters are
+   never consulted: a shared link must not be able to switch the API
+   origin. Only http/https URLs without credentials are accepted; anything
+   else falls through to the next candidate. A hosted copy of this page
+   cannot reach a visitor's 127.0.0.1 API, so hosted deployments must be
+   configured by the operator with a reachable HTTPS API whose CORS
+   allowlist includes the dashboard origin (see README). */
+function safeStoredApiBase() {
+  try {
+    return (typeof localStorage !== 'undefined')
+      ? localStorage.getItem('bdg_api_base') : null;
+  } catch (e) { return null; }
+}
+function validatedApiBase(candidate) {
+  if (!candidate || typeof candidate !== 'string') return null;
+  try {
+    const url = new URL(candidate.trim());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (url.username || url.password) return null;
+    return url.origin + url.pathname.replace(/\/+$/, '');
+  } catch (e) { return null; }
+}
+function resolveModelApi(configApiBase, storedApiBase) {
+  const fromConfig = (configApiBase !== undefined && configApiBase !== null)
+    ? configApiBase
+    : (typeof window !== 'undefined' ? window.BDG_CONFIG?.apiBase : null);
+  const fromStorage = (storedApiBase !== undefined && storedApiBase !== null)
+    ? storedApiBase : safeStoredApiBase();
+  for (const candidate of [fromConfig, fromStorage]) {
+    const valid = validatedApiBase(candidate);
+    if (valid) return valid;
+  }
+  return 'http://127.0.0.1:8787';
+}
+const MODEL_API = resolveModelApi();
+/* True only when the operator/user explicitly configured an API base
+   (BDG_CONFIG or the stored UI setting). The loopback default is not
+   explicit: from an https/file origin it points at the visitor's own
+   device and is blocked as mixed-content/private-network, so Direct
+   mode goes first there (see dataModeOrder). */
+function hasExplicitApiBase(configApiBase, storedApiBase) {
+  const fromConfig = (configApiBase !== undefined && configApiBase !== null)
+    ? configApiBase
+    : (typeof window !== 'undefined' ? window.BDG_CONFIG?.apiBase : null);
+  const fromStorage = (storedApiBase !== undefined && storedApiBase !== null)
+    ? storedApiBase : safeStoredApiBase();
+  return [fromConfig, fromStorage].some(c => validatedApiBase(c));
+}
+const API_BASE_EXPLICIT = hasExplicitApiBase();
+
+/* Explicit operator setting: the only way localStorage 'bdg_api_base' is
+   written. Takes effect on reload so in-flight work keeps one origin. */
+function saveApiBase() {
+  const input = document.getElementById('api-base-input');
+  const status = document.getElementById('api-base-status');
+  const valid = validatedApiBase(input ? input.value : '');
+  if (!valid) {
+    if (status) status.textContent =
+      'Enter a valid http(s) API URL without credentials.';
+    return;
+  }
+  try {
+    localStorage.setItem('bdg_api_base', valid);
+  } catch (e) {
+    if (status) status.textContent = 'Could not save the API setting.';
+    return;
+  }
+  if (input) input.value = valid;
+  if (status) status.textContent = 'Saved. Reload the dashboard to apply.';
+}
+function clearApiBase() {
+  const input = document.getElementById('api-base-input');
+  const status = document.getElementById('api-base-status');
+  try { localStorage.removeItem('bdg_api_base'); } catch (e) {}
+  if (input) input.value = '';
+  if (status) status.textContent =
+    'Cleared. Reload to use BDG_CONFIG or the loopback default.';
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
 
 const SIZE_MAP  = {0:'Small',1:'Small',2:'Small',3:'Small',4:'Small',5:'Big',6:'Big',7:'Big',8:'Big',9:'Big'};
 const COLOR_MAP = {0:'Red',1:'Green',2:'Red',3:'Green',4:'Red',5:'Green',6:'Red',7:'Green',8:'Red',9:'Green'};
 const COLOR_FULL_MAP = {0:'Red-Violet',1:'Green',2:'Red',3:'Green',4:'Red',5:'Green-Violet',6:'Red',7:'Green',8:'Red',9:'Green'};
+
+/* 0 is Red+Violet and 5 is Green+Violet. A plain 'Violet' prediction hits
+   on 0 or 5; 'Red' hits on 0 (primary colour) and 'Green' hits on 5.
+   A dual label ('Red-Violet' / 'Green-Violet') hits only its own number's
+   full colour, not the other violet number. */
+function colorPredictionHits(predictedColor, actualNum) {
+  const pred = String(predictedColor || '').trim().toLowerCase();
+  const n = Number(actualNum);
+  if (!pred || !Number.isInteger(n) || n < 0 || n > 9) return false;
+  if (pred === 'violet') return n === 0 || n === 5;
+  if (pred.includes('-')) return pred === COLOR_FULL_MAP[n].toLowerCase();
+  return pred === COLOR_MAP[n].toLowerCase();
+}
+
+function clampPct(value) {
+  const v = Number(value);
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null;
+}
+/* Next WinGo period: YYYYMMDD + 5-digit game code + 4-digit daily
+   sequence; sequence 9999 rolls to the next date at 0001. Other numeric
+   periods increment by one (BigInt: periods exceed 2^53). */
+function nextPeriod(period) {
+  const text = String(period ?? '').trim();
+  const m = text.match(/^(\d{8})(\d{5})(\d{4})$/);
+  if (m) {
+    const seq = Number(m[3]) + 1;
+    if (seq <= 9999) return m[1] + m[2] + String(seq).padStart(4, '0');
+    const d = new Date(Date.UTC(+m[1].slice(0,4), +m[1].slice(4,6)-1, +m[1].slice(6,8) + 1));
+    const ymd = d.toISOString().slice(0,10).replace(/-/g, '');
+    return ymd + m[2] + '0001';
+  }
+  return /^\d+$/.test(text) ? String(BigInt(text) + 1n) : null;
+}
+function normalisePeriod(period) {
+  const text = String(period ?? '').trim();
+  return /^\d+$/.test(text) ? text.replace(/^0+(?=\d)/, '') : text;
+}
+
+/* Numeric period comparison (BigInt-safe via length-then-lexicographic on
+   zero-stripped digit strings). Date-prefixed periods therefore compare
+   correctly across a date rollover, e.g. 20261231...9999 < 20270101...0001.
+   Returns -1/0/1, or null when either side is not a numeric period. */
+function comparePeriods(a, b) {
+  const na = normalisePeriod(a), nb = normalisePeriod(b);
+  if (!/^\d+$/.test(na) || !/^\d+$/.test(nb)) return null;
+  if (na.length !== nb.length) return na.length < nb.length ? -1 : 1;
+  return na === nb ? 0 : (na < nb ? -1 : 1);
+}
+
+/* A usable draw number is an integer 0-9 (a single-digit string from the
+   API is accepted); everything else (floats, booleans, null, objects,
+   out-of-range) is rejected rather than coerced. */
+function validDrawNumber(value) {
+  if (typeof value === 'number') {
+    return (Number.isInteger(value) && value >= 0 && value <= 9) ? value : null;
+  }
+  if (typeof value === 'string' && /^[0-9]$/.test(value.trim())) {
+    return Number(value.trim());
+  }
+  return null;
+}
+
+/* A plausible WinGo period: YYYYMMDD + 5-digit game code + 4-digit
+   daily sequence (0001-9999), a real calendar date, and not dated
+   beyond tomorrow (UTC; one day of slack covers timezone differences
+   between this device and the draw server). Anything else — a bare
+   digit string, a far-future period — is bogus: accepted, it would
+   become the permanent "latest" draw, wedge predictions on a target
+   that never arrives, and survive reloads via stored history. */
+function validPeriod(issue, nowMs) {
+  const m = String(issue ?? '').match(/^(\d{4})(\d{2})(\d{2})\d{5}(\d{4})$/);
+  if (!m || m[4] === '0000') return false;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  const dateMs = Date.UTC(y, mo - 1, d);
+  const dt = new Date(dateMs);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 ||
+      dt.getUTCDate() !== d) return false; // e.g. Feb 30 rolled over
+  const now = (typeof nowMs === 'number' && Number.isFinite(nowMs))
+    ? nowMs : Date.now();
+  const tomorrowUtc = Math.floor(now / 86400000) * 86400000 + 86400000;
+  return dateMs <= tomorrowUtc && y >= 2020;
+}
+
+/* Keep only well-formed draws: plain objects with a plausible period
+   and a valid draw number, normalised to
+   {issueNumber: string, number: int}. Malformed entries are dropped,
+   never rendered or scored. Input is capped before scanning so a
+   hostile/broken payload cannot make sanitising unbounded work. */
+const MAX_PAYLOAD_DRAWS = 1000;
+function sanitizeDraws(draws) {
+  if (!Array.isArray(draws)) return [];
+  const clean = [];
+  for (const d of draws.slice(0, MAX_PAYLOAD_DRAWS)) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) continue;
+    const number = validDrawNumber(d.number);
+    const rawIssue = (typeof d.issueNumber === 'string' ||
+                      typeof d.issueNumber === 'number')
+      ? String(d.issueNumber) : '';
+    if (rawIssue.length > 32) continue;
+    const issue = rawIssue.trim();
+    if (number === null || !validPeriod(issue)) continue;
+    clean.push({ issueNumber: issue, number });
+  }
+  return clean;
+}
+
+/* ══════════════════════════════════════════════
+   DIRECT (STANDALONE) MODE
+   When the model API is unreachable — e.g. this single file opened on a
+   phone, where 127.0.0.1 is the phone itself — draws are fetched
+   directly from the draw endpoint in the browser and predicted with a
+   simplified client-side model. The endpoint URL is fixed in code and
+   the game is allowlisted; URL parameters cannot change any origin.
+══════════════════════════════════════════════ */
+const DIRECT_GAMES = ['WinGo_30S', 'WinGo_1M', 'WinGo_3M', 'WinGo_5M'];
+const HISTORY_CAP = 500;
+const MIN_CLIENT_DRAWS = 10;
+
+/* pageSize=10 + ts cache-buster match the request shape other public
+   panels use successfully cross-origin; the endpoint only ever
+   returns the latest 10 draws anyway. */
+function directHistoryUrl(game, ts) {
+  if (!DIRECT_GAMES.includes(game)) return null;
+  const stamp = (Number.isFinite(ts) && ts > 0) ? Math.floor(ts) : Date.now();
+  return 'https://draw.ar-lottery01.com/WinGo/' + game +
+         '/GetHistoryIssuePage.json?pageNo=1&pageSize=10&ts=' + stamp;
+}
+
+/* Parse a direct-endpoint payload into sanitized draws. Anything that is
+   not the expected {data:{list:[...]}} shape yields []. Draw colour/size
+   from the payload are ignored; they are derived locally from the
+   number everywhere they are displayed or scored. */
+function parseDirectPayload(json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return [];
+  const list = (json.data && typeof json.data === 'object' &&
+                !Array.isArray(json.data)) ? json.data.list : null;
+  return sanitizeDraws(list);
+}
+
+function prevPeriod(period) {
+  const text = String(period ?? '').trim();
+  const m = text.match(/^(\d{8})(\d{5})(\d{4})$/);
+  if (m) {
+    const seq = Number(m[3]) - 1;
+    if (seq >= 1) return m[1] + m[2] + String(seq).padStart(4, '0');
+    const d = new Date(Date.UTC(+m[1].slice(0, 4), +m[1].slice(4, 6) - 1,
+                                +m[1].slice(6, 8) - 1));
+    return d.toISOString().slice(0, 10).replace(/-/g, '') + m[2] + '9999';
+  }
+  return /^\d+$/.test(text) && BigInt(text) > 0n
+    ? String(BigInt(text) - 1n) : null;
+}
+
+/* Merge incoming draws into stored history by normalised period.
+   Incoming (freshly fetched) entries win on conflict: a stored entry
+   must never veto fresher data, or one bad stored draw would be
+   uncorrectable forever. Result is newest-first and capped. */
+function mergeDrawHistory(existing, incoming, cap) {
+  const limit = (Number.isInteger(cap) && cap > 0) ? cap : HISTORY_CAP;
+  const byPeriod = new Map();
+  for (const d of sanitizeDraws(existing)) {
+    byPeriod.set(normalisePeriod(d.issueNumber), d);
+  }
+  for (const d of sanitizeDraws(incoming)) {
+    byPeriod.set(normalisePeriod(d.issueNumber), d);
+  }
+  return [...byPeriod.values()]
+    .sort((a, b) => comparePeriods(b.issueNumber, a.issueNumber))
+    .slice(0, limit);
+}
+
+/* Drop prior (stored/in-memory) draws dated beyond the freshly
+   fetched latest period plus a small slack. A bogus future period in
+   storage would otherwise stay "latest" forever — fresh draws can
+   never overtake it — wedging the dashboard across reloads and
+   polluting Server mode too, since stored history is merged there as
+   well. Slack tolerates a lagging/cached fetch response when storage
+   legitimately holds a draw or two the response has not caught up to;
+   anything further ahead is not credible and is discarded (a real
+   draw will simply be refetched). */
+const FETCHED_LATEST_SLACK = 2;
+function dropBeyondFetched(priorDraws, fetchedDraws) {
+  const fetched = sanitizeDraws(fetchedDraws);
+  if (!fetched.length) return sanitizeDraws(priorDraws);
+  let latest = fetched[0].issueNumber;
+  for (const d of fetched) {
+    if (comparePeriods(d.issueNumber, latest) > 0) latest = d.issueNumber;
+  }
+  let ceiling = latest;
+  for (let i = 0; i < FETCHED_LATEST_SLACK; i++) {
+    ceiling = nextPeriod(ceiling) || ceiling;
+  }
+  return sanitizeDraws(priorDraws).filter(
+    d => comparePeriods(d.issueNumber, ceiling) <= 0);
+}
+
+/* The consecutive run ending at the newest draw. Prediction inputs must
+   not silently span a collection gap. */
+function consecutiveDraws(draws) {
+  const clean = mergeDrawHistory([], draws, HISTORY_CAP);
+  const run = [];
+  let expected = null;
+  for (const d of clean) {
+    if (expected !== null &&
+        normalisePeriod(d.issueNumber) !== normalisePeriod(expected)) break;
+    run.push(d);
+    expected = prevPeriod(d.issueNumber);
+    if (expected === null) break;
+  }
+  return run;
+}
+
+function historyStorageKey(game) {
+  return DIRECT_GAMES.includes(game) ? 'bdg_draws_' + game : null;
+}
+function loadStoredDraws(game) {
+  const key = historyStorageKey(game);
+  if (!key) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? mergeDrawHistory([], JSON.parse(raw), HISTORY_CAP) : [];
+  } catch (e) { return []; }
+}
+function saveStoredDraws(game, draws) {
+  const key = historyStorageKey(game);
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(
+      mergeDrawHistory([], draws, HISTORY_CAP)));
+  } catch (e) { /* storage full/blocked: in-memory history still works */ }
+}
+
+/* Simplified client-side predictor, mirroring the Python engine's main
+   signals: under-represented frequency, recency gap, Markov transition
+   from the latest number, and colour/size streak reversal. Scores are
+   uncalibrated relative weights — not probabilities or measured
+   accuracy — and the model is deterministic (no randomness). */
+function clientPredict(draws) {
+  const run = consecutiveDraws(draws);
+  if (run.length < MIN_CLIENT_DRAWS) {
+    return { status: 'insufficient_data', drawsUsed: run.length,
+             top3: [], calibrated: false };
+  }
+  const nums = run.slice(0, 100).map(d => d.number); // newest first
+  const n = nums.length;
+  const counts = Array(10).fill(0);
+  const gap = Array(10).fill(n);
+  nums.forEach((v, i) => {
+    counts[v]++;
+    if (gap[v] === n) gap[v] = i;
+  });
+  const maxCount = Math.max(...counts, 1);
+  // Markov transitions: older -> newer pairs in chronological order.
+  const latest = nums[0];
+  const trans = Array(10).fill(0);
+  let transTotal = 0;
+  for (let i = n - 1; i > 0; i--) {
+    if (nums[i] === latest) { trans[nums[i - 1]]++; transTotal++; }
+  }
+  const streakOf = keyOf => {
+    const v = keyOf(latest); let len = 0;
+    for (const x of nums) { if (keyOf(x) === v) len++; else break; }
+    return { value: v, length: len };
+  };
+  const colourStreak = streakOf(v => COLOR_MAP[v]);
+  const sizeStreak = streakOf(v => SIZE_MAP[v]);
+  const scores = [];
+  for (let v = 0; v <= 9; v++) {
+    const freqW = Math.pow(1 - counts[v] / maxCount, 1.3);
+    const gapW = Math.min(gap[v], 30) / 30;
+    const markovW = transTotal ? trans[v] / transTotal : 0.1;
+    let streakW = 0;
+    if (colourStreak.length >= 3 && COLOR_MAP[v] !== colourStreak.value) {
+      streakW += Math.min(0.5, 0.15 + colourStreak.length * 0.05);
+    }
+    if (sizeStreak.length >= 3 && SIZE_MAP[v] !== sizeStreak.value) {
+      streakW += Math.min(0.5, 0.15 + sizeStreak.length * 0.05);
+    }
+    let score = 0.35 * freqW + 0.20 * gapW + 0.30 * (markovW * 3) +
+                0.15 * streakW;
+    if (v === latest) score *= 0.85; // mild repeat penalty, as in Python
+    scores.push({ number: v, score });
+  }
+  scores.sort((a, b) => b.score - a.score || a.number - b.number);
+  const top = scores.slice(0, 3);
+  const totalScore = scores.reduce((s, x) => s + x.score, 0) || 1;
+  return {
+    status: 'ok',
+    drawsUsed: n,
+    calibrated: false,
+    pattern: colourStreak.length >= 3
+      ? `Colour streak x${colourStreak.length} ${colourStreak.value}`
+      : sizeStreak.length >= 3
+        ? `Size streak x${sizeStreak.length} ${sizeStreak.value}`
+        : 'Simplified client model',
+    top3: top.map(x => ({
+      number: x.number,
+      size: SIZE_MAP[x.number],
+      color: COLOR_FULL_MAP[x.number],
+      // Relative share of total weight, clamped; uncalibrated.
+      score: Math.max(0, Math.min(1, x.score / totalScore * 3)),
+    })),
+  };
+}
+
+/* Which source to try first. Direct mode sticks once it has worked (a
+   phone opening this file would otherwise pay a failed loopback fetch
+   every poll); a direct failure falls back to the server next poll. */
+function chooseDataMode(currentMode, serverOk, directOk) {
+  if (currentMode === 'direct') return directOk ? 'direct' : 'server';
+  if (serverOk) return 'server';
+  return directOk ? 'direct' : (currentMode || 'server');
+}
+
+/* Origin classification for mode order. On a localhost/loopback http
+   origin the model API on the same machine is the right first try.
+   From any other origin (https hosted copy, file:// on a phone, LAN
+   host) the default loopback API base is the visitor's own device —
+   blocked as mixed-content/private-network and slow to time out — so
+   Direct mode goes first and the server is only a fallback. An
+   explicitly configured API base (BDG_CONFIG / stored UI setting)
+   always keeps server-first: the operator pointed it somewhere
+   reachable on purpose. */
+function isLoopbackHostname(hostname) {
+  let host = String(hostname ?? '').trim().toLowerCase();
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  // A single trailing dot is the DNS root label (localhost. is still
+  // localhost); a second one is malformed and must not classify.
+  if (host.endsWith('.')) host = host.slice(0, -1);
+  if (host === 'localhost') return true;
+  if (host.endsWith('.localhost')) {
+    // Every label before .localhost must be a valid DNS label, so
+    // '.localhost' and 'a..localhost' do not classify.
+    return host.slice(0, -'.localhost'.length).split('.')
+      .every(label => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label));
+  }
+  if (host === '::1' || host === '0.0.0.0') return true;
+  // The whole 127.0.0.0/8 block is loopback, but only as a well-formed
+  // dotted quad: no leading zeros, no out-of-range octets, and a
+  // hostname merely starting with 127. (127.0.0.1.evil.com) is not.
+  const quad = host.match(/^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!quad) return false;
+  return quad.slice(1).every(octet =>
+    (octet === '0' || !octet.startsWith('0')) && Number(octet) <= 255);
+}
+function originPrefersDirect(protocol, hostname, explicitApiBase) {
+  if (explicitApiBase) return false;
+  const proto = String(protocol ?? '').toLowerCase();
+  if (proto === 'file:') return true;
+  if ((proto === 'https:' || proto === 'http:') &&
+      !isLoopbackHostname(hostname)) return true;
+  return false;
+}
+/* Order to try sources this poll: a mode that already proved itself
+   sticks first; undecided polls follow the origin classification. */
+function dataModeOrder(currentMode, protocol, hostname, explicitApiBase) {
+  if (currentMode === 'direct') return ['direct', 'server'];
+  if (currentMode === 'server') return ['server', 'direct'];
+  return originPrefersDirect(protocol, hostname, explicitApiBase)
+    ? ['direct', 'server'] : ['server', 'direct'];
+}
+
+/* Concise, honest failure reasons for the connection status: which
+   mode failed and why, instead of a bare "API Error". Reasons are
+   rendered via textContent and truncated; no payload data is echoed. */
+function describeFetchError(error) {
+  if (!error) return 'unreachable';
+  if (error.name === 'AbortError') return 'timeout';
+  const msg = String(error.message || error.name || 'unreachable')
+    .replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+    return 'unreachable (network/CORS blocked)';
+  }
+  return msg || 'unreachable';
+}
+function composeFetchError(modeErrors) {
+  const errors = (modeErrors && typeof modeErrors === 'object')
+    ? modeErrors : {};
+  const parts = [];
+  if (errors.direct) parts.push('Direct: ' + describeFetchError(errors.direct));
+  if (errors.server) parts.push('Server: ' + describeFetchError(errors.server));
+  return parts.length ? parts.join(' · ') : 'history unavailable';
+}
+
+function pollIntervalMs(game) {
+  if (game === 'WinGo_30S') return 12000;
+  if (game === 'WinGo_1M') return 20000;
+  if (game === 'WinGo_3M') return 30000;
+  if (game === 'WinGo_5M') return 45000;
+  return 20000;
+}
 
 /* ball CSS class */
 function ballClass(n) {
@@ -394,40 +1284,42 @@ let lastIssue   = null;
 let isFetching  = false;
 let hasBooted   = false;
 let activePred  = null;
+let fetchSeq    = 0;   // per-poll history sequence (never gates predictions)
+let gameGen     = 0;   // incremented ONLY by switchGame()
+let predSeq     = 0;   // incremented only when a new prediction fetch starts
+let statsSeq    = 0;   // incremented only when a new stats fetch starts
+let predRetryTimer = null;
+let dataMode = null;      // 'server' | 'direct' | null (undecided)
+let pollTimer = null;
+let pollBackoffMs = 0;
 
+/* Accuracy buckets, kept apart by prediction origin so a mode flip
+   between predicting and scoring can neither lose nor double-count a
+   result: `stats` is the server/global bucket (written only by
+   fetchGlobalStats; the server counts its own predictions), and
+   `clientStats` counts client-model predictions locally — Direct mode
+   and the client fallback used when the prediction API fails in
+   Server mode alike. clientStats is in-memory only: it resets on
+   reload and on game switch. */
 const stats = {
   total: 0,
   num:   { hit:0, miss:0 },
   size:  { hit:0, miss:0 },
   color: { hit:0, miss:0 }
 };
-
-const bet = {
-  balance:    1000,
-  baseStake:  10,
-  stake:      10,
-  step:       0,
-  streak:     0
+const clientStats = {
+  total: 0,
+  num:   { hit:0, miss:0 },
+  size:  { hit:0, miss:0 },
+  color: { hit:0, miss:0 }
 };
+function resetStatsBucket(bucket) {
+  bucket.total = 0;
+  bucket.num = { hit: 0, miss: 0 };
+  bucket.size = { hit: 0, miss: 0 };
+  bucket.color = { hit: 0, miss: 0 };
+}
 
-// ─── LOAD PERSISTED BET FROM LOCALSTORAGE ───
-function loadPersisted() {
-  try {
-    const b = JSON.parse(localStorage.getItem('fg_bet') || 'null');
-    if (b) {
-      bet.balance   = b.balance   ?? 1000;
-      bet.baseStake = b.baseStake ?? 10;
-      bet.stake     = b.stake     ?? 10;
-      bet.step      = b.step      ?? 0;
-    }
-  } catch(e) {}
-}
-function savePersisted() {
-  try {
-    localStorage.setItem('fg_bet', JSON.stringify({ balance: bet.balance, baseStake: bet.baseStake, stake: bet.stake, step: bet.step }));
-  } catch(e) {}
-}
-loadPersisted();
 
 /* ══════════════════════════════════════════════
    VIEW ROUTING
@@ -446,12 +1338,12 @@ let tickOffset = 0, tickWidth = 0;
 
 function buildTicker(draws) {
   const inner = document.getElementById('ticker-inner');
-  const items = draws.slice(0, 40).map(d => {
-    const n = parseInt(d.number);
+  const items = sanitizeDraws(draws).slice(0, 40).map(d => {
+    const n = d.number;
     const s = SIZE_MAP[n];
     return `<span class="tick-item">
       <span class="tick-ball ${tickBallClass(n)}">${n}</span>
-      <span class="tick-meta">${String(d.issueNumber).slice(-6)}</span>
+      <span class="tick-meta">${escapeHtml(String(d.issueNumber).slice(-6))}</span>
       <span class="tick-meta" style="color:${s==='Big'?'var(--gold)':'var(--cyan)'}">${s}</span>
     </span>`;
   }).join('<span class="tick-sep">·</span>');
@@ -514,18 +1406,147 @@ function setConn(state, txt) {
   document.getElementById('conn-txt').textContent = txt;
 }
 
+function setDataMode(mode) {
+  dataMode = mode;
+  const el = document.getElementById('mode-indicator');
+  if (el) el.textContent = 'Mode: ' + (mode === 'direct' ? 'Direct' : 'Server');
+}
+
+async function fetchWithTimeout(url, timeoutMs) {
+  if (typeof AbortController === 'undefined') {
+    return fetch(url, { cache: 'no-store' });
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+  } finally { clearTimeout(timer); }
+}
+
+async function fetchServerHistory(game) {
+  const url = `${MODEL_API}/api/history?game=${game}&pageSize=100&_t=${Date.now()}`;
+  const res = await fetchWithTimeout(url, 4000);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const json = await res.json().catch(() => null);
+  const rawList = (json && typeof json === 'object')
+    ? (json.data?.list ?? json.list) : null;
+  const draws = sanitizeDraws(rawList);
+  if (!draws.length) throw new Error('no usable draws returned');
+  return draws;
+}
+
+async function fetchDirectOnce(game, attempt) {
+  const url = directHistoryUrl(game, Date.now() + (attempt || 0));
+  if (!url) throw new Error('unknown game');
+  const res = await fetchWithTimeout(url, 8000);
+  if (!res.ok) {
+    const err = new Error('HTTP ' + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  const json = await res.json().catch(() => null);
+  const draws = parseDirectPayload(json);
+  if (!draws.length) {
+    const err = new Error('no usable draws returned');
+    err.code = 'no_usable_draws';
+    throw err;
+  }
+  return draws;
+}
+
+/* Only transient failures earn the one retry: network/CORS errors and
+   HTTP 5xx. Deterministic failures — HTTP 4xx (incl. 403), a payload
+   with no usable draws, an unknown game — would fail identically on
+   an immediate retry, and a timeout/abort has already spent the full
+   8s budget, so retrying it would double the hanging poll. Those
+   surface at once and the normal poll backoff applies. */
+function isRetryableDirectError(error) {
+  if (!error) return false;
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') {
+    return false;
+  }
+  if (error.code === 'no_usable_draws') return false;
+  const status = (typeof error.status === 'number')
+    ? error.status
+    : Number((String(error.message || '').match(/^HTTP (\d{3})$/) || [])[1]);
+  if (Number.isFinite(status) && status > 0) {
+    return status >= 500 && status <= 599;
+  }
+  const msg = String(error.message || '');
+  if (msg === 'no usable draws returned' || msg === 'unknown game') {
+    return false;
+  }
+  return true;
+}
+
+/* One bounded retry with a fresh ts cache-buster before giving up on
+   a transient failure: a single network/CORS hiccup must not blank
+   the dashboard, but direct mode never hammers the endpoint — after
+   the retry the normal poll backoff applies. */
+async function fetchDirectHistory(game, attemptFn) {
+  const attempt = attemptFn || fetchDirectOnce;
+  let lastError = null;
+  for (let i = 0; i < 2; i++) {
+    try { return await attempt(game, i); }
+    catch (e) {
+      lastError = e;
+      if (!isRetryableDirectError(e)) break;
+    }
+  }
+  throw lastError || new Error('direct history unavailable');
+}
+
 async function fetchData() {
   if (isFetching) return;
   isFetching = true;
+  const seq = ++fetchSeq;          // this poll only
+  const gen = gameGen;             // game generation at poll start
+  const gameAtStart = currentGame;
+  const stale = () => seq !== fetchSeq || gen !== gameGen ||
+                      gameAtStart !== currentGame;
   try {
-    const size = hasBooted ? 100 : 100; // fetch exactly 100 records as requested
-    const url  = `${MODEL_API}/api/history?game=${currentGame}&pageSize=${size}&_t=${Date.now()}`;
-    const res  = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('API ' + res.status);
-    const json = await res.json();
-    const draws = json?.data?.list || json?.list || null;
-    if (!draws || !draws.length) throw new Error('No data');
+    // A proved mode sticks first; undecided polls are ordered by
+    // origin (Direct first from https/file/non-loopback, Server first
+    // on localhost or with an explicitly configured API base).
+    // Whichever fails, the other is tried before giving up, and both
+    // failure reasons are kept for the status line.
+    const fetchers = { direct: fetchDirectHistory,
+                       server: fetchServerHistory };
+    const order = dataModeOrder(
+      dataMode,
+      (typeof location !== 'undefined') ? location.protocol : '',
+      (typeof location !== 'undefined') ? location.hostname : '',
+      API_BASE_EXPLICIT);
+    let fetched = null, usedMode = null;
+    const modeErrors = {};
+    for (const mode of order) {
+      try {
+        fetched = await fetchers[mode](gameAtStart);
+        usedMode = mode;
+        break;
+      } catch (e) { modeErrors[mode] = e; if (stale()) return; }
+    }
+    if (stale()) return;
+    if (!fetched) {
+      const err = new Error(composeFetchError(modeErrors));
+      err.modeErrors = modeErrors;
+      err.order = order;
+      throw err;
+    }
+    setDataMode(chooseDataMode(dataMode, usedMode === 'server',
+                               usedMode === 'direct'));
+    pollBackoffMs = 0;
+    clearTimeout(predRetryTimer);
+    predRetryTimer = null;
 
+    // Accumulate beyond the 10-draw window, per game, across reloads.
+    // Prior history is first reconciled against this fetch: stored
+    // periods implausibly ahead of the fetched latest are dropped,
+    // and freshly fetched draws win any conflict with stored ones.
+    const prior = dropBeyondFetched(
+      mergeDrawHistory(loadStoredDraws(gameAtStart), rawDraws), fetched);
+    const draws = mergeDrawHistory(prior, fetched);
+    saveStoredDraws(gameAtStart, draws);
     const latest = draws[0].issueNumber;
 
     if (!hasBooted) {
@@ -535,8 +1556,14 @@ async function fetchData() {
     }
 
     if (latest !== lastIssue) {
-      // Evaluate last prediction
-      if (lastIssue !== null && activePred) evaluatePrediction(parseInt(draws[0].number));
+      if (activePred && activePred.targetPeriod) {
+        const target = draws.find(d =>
+          normalisePeriod(d.issueNumber) === normalisePeriod(activePred.targetPeriod));
+        if (target) evaluatePrediction(target.number, target.issueNumber);
+        else if (comparePeriods(latest, activePred.targetPeriod) > 0) {
+          activePred = null; // target passed without appearing: unscored
+        }
+      }
       lastIssue = latest;
       rawDraws  = draws;
       processData(draws);
@@ -544,36 +1571,126 @@ async function fetchData() {
       renderHomeChips(draws);
       document.getElementById('live-period').textContent = String(latest).slice(-8);
       renderStream(draws);
-      fetchAndRenderPrediction(draws, latest);
-      fetchGlobalStats();
+      if (dataMode === 'direct') {
+        renderClientPrediction(draws, nextPeriod(latest), gameAtStart);
+      } else {
+        fetchAndRenderPrediction(draws, nextPeriod(latest), gen, gameAtStart);
+      }
+      if (dataMode === 'server') fetchGlobalStats(); else renderStats();
       renderAnalytics();
       renderHistoryTable();
     }
 
-    setConn('live', `Live · ${currentGame.replace('WinGo_','').replace('M','m').replace('S','s')}`);
+    setConn('live', `Live · ${gameAtStart.replace('WinGo_','').replace('M','m').replace('S','s')}`);
   } catch (e) {
-    setConn('err', 'API Error');
-    console.error(e);
+    if (stale()) return;
+    const detail = (e && e.modeErrors)
+      ? composeFetchError(e.modeErrors)
+      : describeFetchError(e);
+    setConn('err', detail);
+    console.error('BDG history fetch failed', {
+      game: gameAtStart, order: (e && e.order) || null,
+      direct: (e && e.modeErrors && e.modeErrors.direct)
+        ? describeFetchError(e.modeErrors.direct) : null,
+      server: (e && e.modeErrors && e.modeErrors.server)
+        ? describeFetchError(e.modeErrors.server) : null,
+    });
+    clearPrediction('No prediction — ' + detail + '.');
+    pollBackoffMs = Math.min(60000, pollBackoffMs ? pollBackoffMs * 2 : 5000);
+    scheduleFetchRetry(pollBackoffMs);
   } finally {
-    isFetching = false;
+    if (seq === fetchSeq) isFetching = false;
+    schedulePoll();
   }
+}
+
+/* Error retry: like polling, it must not fire while the tab is
+   hidden (wasted fetches on a phone; visibilitychange refetches on
+   return). A retry that comes due hidden hands over to the poll loop,
+   which itself waits for visibility. */
+function scheduleFetchRetry(delayMs) {
+  clearTimeout(predRetryTimer);
+  predRetryTimer = setTimeout(() => {
+    predRetryTimer = null;
+    if (typeof document !== 'undefined' && document.hidden) {
+      schedulePoll();
+      return;
+    }
+    lastIssue = null;
+    fetchData();
+  }, delayMs);
+  if (predRetryTimer && typeof predRetryTimer.unref === 'function') {
+    predRetryTimer.unref();
+  }
+}
+
+/* Game-appropriate polling with error backoff; paused while hidden. */
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  const base = pollIntervalMs(currentGame);
+  const delay = Math.max(base, pollBackoffMs);
+  pollTimer = setTimeout(() => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      schedulePoll();
+      return;
+    }
+    fetchData();
+  }, delay);
+  if (pollTimer && typeof pollTimer.unref === 'function') pollTimer.unref();
+}
+
+/* Direct-mode prediction from accumulated local history. */
+function renderClientPrediction(draws, targetIssue, game) {
+  const result = clientPredict(draws);
+  if (result.status !== 'ok' || !result.top3.length) {
+    clearPrediction('No prediction — insufficient_data (direct mode, ' +
+                    result.drawsUsed + ' consecutive draws).');
+    return;
+  }
+  if (predictionTargetExpired(targetIssue)) {
+    clearPrediction('No prediction — target period already drawn; ' +
+                    'prediction expired.');
+    return;
+  }
+  const numbers = result.top3.map(x => x.number);
+  const probabilities = result.top3.map(x => clampPct(x.score * 100));
+  activePred = {
+    number: numbers[0],
+    numbers,
+    probabilities,
+    size: SIZE_MAP[numbers[0]],
+    color: COLOR_FULL_MAP[numbers[0]],
+    targetPeriod: targetIssue ? String(targetIssue) : null,
+    game: game || currentGame,
+    // Origin decides scoring, not the mode at evaluation time: a
+    // client-model prediction (Direct mode, or Server-mode fallback)
+    // is always counted locally, even if the mode flips meanwhile.
+    origin: 'client',
+    confidence: probabilities[0],
+    serverScore: result.top3[0].score,
+    drawsUsed: result.drawsUsed,
+    calibrated: false,
+    pattern: result.pattern,
+    sources: ['direct mode · simplified client model (uncalibrated)'],
+  };
+  renderPrediction(activePred, targetIssue, draws);
 }
 
 /* ══════════════════════════════════════════════
    PROCESS RAW DATA
 ══════════════════════════════════════════════ */
 function processData(draws) {
-  gData = draws.map((d, i, arr) => {
-    const n   = parseInt(d.number);
-    const iss = String(d.issueNumber);
-    // issueNumber format: YYYYMMDDHHMMSSXXX — extract HH:MM:SS from chars 8-13
+  const clean = sanitizeDraws(draws);
+  gData = clean.map((d, i, arr) => {
+    const n   = d.number;
+    const iss = d.issueNumber;
     let time = '';
     if (iss.length >= 14) {
       const hh = iss.slice(8, 10), mm = iss.slice(10, 12), ss = iss.slice(12, 14);
       time = `${hh}:${mm}:${ss}`;
     }
     return {
-      issue:   d.issueNumber,
+      issue:   iss,
       number:  n,
       color:   COLOR_MAP[n],
       size:    SIZE_MAP[n],
@@ -587,13 +1704,13 @@ function processData(draws) {
 function getStreak(n, arr, idx) {
   let s = 1;
   for (let i = idx + 1; i < arr.length; i++) {
-    if (parseInt(arr[i].number) === n) s++; else break;
+    if (arr[i].number === n) s++; else break;
   }
   return s;
 }
 function getPattern(n, arr, idx) {
   if (idx >= arr.length - 1) return '—';
-  const prev = parseInt(arr[idx + 1].number);
+  const prev = arr[idx + 1].number;
   if (n === prev) return 'Repeat';
   if ((n % 2) === (prev % 2)) return 'Even/Odd';
   return 'Alternating';
@@ -604,11 +1721,11 @@ function getPattern(n, arr, idx) {
 ══════════════════════════════════════════════ */
 function renderHomeChips(draws) {
   const el = document.getElementById('home-chips');
-  el.innerHTML = draws.slice(0, 20).map(d => {
-    const n = parseInt(d.number);
+  el.innerHTML = sanitizeDraws(draws).slice(0, 20).map(d => {
+    const n = d.number;
     const s = SIZE_MAP[n];
     return `<div class="r-chip">
-      <span class="r-chip-period">${String(d.issueNumber).slice(-6)}</span>
+      <span class="r-chip-period">${escapeHtml(String(d.issueNumber).slice(-6))}</span>
       <span class="ball ball-sm ${ballClass(n)}">${n}</span>
       <span class="text-xs" style="color:${s==='Big'?'var(--gold)':'var(--cyan)'}">${s}</span>
     </div>`;
@@ -623,8 +1740,8 @@ const rowResults = [];
 
 function renderStream(draws) {
   const tb = document.getElementById('stream-body');
-  tb.innerHTML = draws.slice(0, 30).map((d, i) => {
-    const n = parseInt(d.number);
+  tb.innerHTML = sanitizeDraws(draws).slice(0, 30).map((d, i) => {
+    const n = d.number;
     const s = SIZE_MAP[n];
     const acc = rowResults[i];
     let matrixHtml = '<span class="text-dim">—</span>';
@@ -636,7 +1753,7 @@ function renderStream(draws) {
       </div>`;
     }
     return `<tr>
-      <td class="text-dim2">${String(d.issueNumber).slice(-6)}</td>
+      <td class="text-dim2">${escapeHtml(String(d.issueNumber).slice(-6))}</td>
       <td><span class="ball ball-sm ${ballClass(n)}">${n}</span></td>
       <td><span class="bdg ${s==='Big'?'bdg-b':'bdg-s'}">${s}</span></td>
       <td>${matrixHtml}</td>
@@ -647,193 +1764,321 @@ function renderStream(draws) {
 /* ══════════════════════════════════════════════
    PREDICTION ENGINE
 ══════════════════════════════════════════════ */
-async function fetchAndRenderPrediction(draws, targetIssue) {
-  try {
-    const res  = await fetch(`${MODEL_API}/api/advanced/predict?game=${currentGame}&_t=${Date.now()}`);
-    if (!res.ok) throw new Error('Predict error');
-    const json = await res.json();
-    // Normalise the server response into our common format
-    const top3      = json.top3 || [];
-    const bestEntry = top3[0] || {};
-    // Pull pattern description from nested patterns object
-    const cp = json.patterns?.color_patterns;
-    const sp = json.patterns?.size_patterns;
-    let pattern = 'Analysing...';
-    if (cp?.pattern_type)  pattern = cp.pattern_type;
-    else if (sp?.pattern_type) pattern = sp.pattern_type;
-    // Build colour streak label
-    const recentColors = json.patterns?.recent_colors || [];
-    let streakLen = 0;
-    if (recentColors.length) {
-      const first = recentColors[0];
-      for (const c of recentColors) { if (c === first) streakLen++; else break; }
-      if (streakLen >= 2) pattern += ` (×${streakLen} ${first} streak)`;
-    }
-    const normalized = {
-      number:        bestEntry.number,
-      numbers:       top3.map(t => t.number),
-      probabilities: top3.map(t => Math.round((t.prob || 0) * 100)),
-      size:          bestEntry.size,
-      color:         bestEntry.color,
-      confidence:    Math.round((top3[0]?.prob || 0.5) * 100),
-      pattern,
-      sources:       ['lstm', 'markov', 'freq']
-    };
-    activePred = normalized;
-    renderPrediction(normalized, targetIssue, draws);
-    dispatchBotCommand(targetIssue);
-  } catch(e) {
-    // Fallback: local hybrid
-    const pred = localHybridPredict(draws);
-    activePred = pred;
-    renderPrediction(pred, targetIssue, draws);
-    dispatchBotCommand(targetIssue);
-  }
+/* Explicit no-prediction state: clears any stale prediction instead of
+   inventing a local/random fallback. The read-only accuracy tracker keeps
+   the last scored result; it is reset only on a game switch. */
+function clearPrediction(reason) {
+  activePred = null;
+  const message = reason || 'No prediction available.';
+  document.getElementById('pred-issue').textContent = 'No prediction';
+  const ball = document.getElementById('pred-ball');
+  ball.className = 'pred-ball-big br';
+  ball.textContent = '?';
+  document.getElementById('pred-size').textContent = '—';
+  document.getElementById('pred-color').textContent = '—';
+  document.getElementById('pred-conf-pct').textContent = '—';
+  document.getElementById('pred-conf-bar').style.width = '0%';
+  document.getElementById('pred-top3').textContent = '—';
+  document.getElementById('pred-pattern').textContent = message;
+  document.getElementById('pred-sources').textContent = '—';
+  renderMLScore();
 }
 
-function localHybridPredict(draws) {
-  if (!draws || draws.length < 2) return { number:5, numbers:[5,1,3], size:'Big', color:'Green-Violet', confidence:40, pattern:'Insufficient data', sources:['local'] };
+/* A prediction that resolves after its target period has already been
+   drawn (a later poll advanced lastIssue past it) must not display as
+   current: it is expired, however fresh the response feels. */
+function predictionTargetExpired(targetIssue) {
+  return !!(targetIssue && lastIssue &&
+            comparePeriods(lastIssue, targetIssue) >= 0);
+}
 
-  const counts = Array(10).fill(0);
-  const recent = draws.slice(0, Math.min(30, draws.length));
-  recent.forEach(d => counts[parseInt(d.number)]++);
-
-  // Inverse frequency (prefer cold)
-  const scores = counts.map((c, i) => ({ i, s: 1 / (c + 1), c }));
-  scores.sort((a, b) => b.s - a.s);
-  const top3 = scores.slice(0, 3);
-  const best = top3[0].i;
-  const total = recent.length;
-
-  // Pattern detection — look at last 8
-  const colors = recent.slice(0, 8).map(d => COLOR_MAP[parseInt(d.number)]);
-  const sizes  = recent.slice(0, 8).map(d => SIZE_MAP[parseInt(d.number)]);
-  let pattern  = 'Frequency-based';
-
-  // Streak detection
-  if (colors[0] === colors[1] && colors[1] === colors[2]) {
-    let streakLen = 1;
-    for (let i = 1; i < colors.length; i++) { if (colors[i] === colors[0]) streakLen++; else break; }
-    pattern = `${colors[0]} streak ×${streakLen} → expect flip`;
-  } else if (sizes[0] === sizes[1] && sizes[1] === sizes[2]) {
-    let streakLen = 1;
-    for (let i = 1; i < sizes.length; i++) { if (sizes[i] === sizes[0]) streakLen++; else break; }
-    pattern = `${sizes[0]} streak ×${streakLen} → expect flip`;
-  } else if (colors[0] !== colors[1] && colors[1] !== colors[2] && colors[2] !== colors[3]) {
-    pattern = 'ABAB color alternating';
-  } else if (sizes[0] !== sizes[1] && sizes[1] !== sizes[2]) {
-    pattern = 'ABAB size alternating';
+async function fetchAndRenderPrediction(draws, targetIssue, gen, gameAtStart) {
+  // Gated on the game generation and on newer prediction fetches only.
+  // fetchSeq (per-poll) deliberately plays no part: a slow prediction
+  // spanning polls for the same game must still apply.
+  const myPredSeq = ++predSeq;
+  const myGen = (gen !== undefined && gen !== null) ? gen : gameGen;
+  const game = gameAtStart || currentGame;
+  const stale = () => myPredSeq !== predSeq || myGen !== gameGen ||
+                      game !== currentGame;
+  let json = null;
+  try {
+    const res = await fetch(`${MODEL_API}/api/advanced/predict?game=${game}&_t=${Date.now()}`);
+    try { json = await res.json(); } catch (e) { json = null; }
+    if (stale()) return;
+    if (!res.ok || !json || typeof json !== 'object' || Array.isArray(json) ||
+        json.status === 'insufficient_data' || json.status === 'error') {
+      const detail = (json && typeof json.error === 'string' && json.error)
+        ? ` (${json.error.slice(0, 80)})` : '';
+      // History arrived but prediction did not: fall back to the
+      // simplified client model over the same draws, clearly labelled.
+      if (clientPredict(draws).status === 'ok') {
+        renderClientPrediction(draws, targetIssue, game);
+      } else {
+        clearPrediction(json && json.status === 'insufficient_data'
+          ? `No prediction — insufficient_data${detail}.`
+          : `No prediction — prediction API error${detail}.`);
+      }
+      return;
+    }
+    // Single pass over top3: a number and its probability are kept or
+    // dropped together, so filtering malformed entries can never
+    // misalign numbers[] with probabilities[].
+    const scoreOf = entry => {
+      const v = Number(entry?.score ?? entry?.prob);
+      return Number.isFinite(v) ? v : null;
+    };
+    const numbers = [], probabilities = [], scores = [];
+    if (Array.isArray(json.top3)) {
+      for (const entry of json.top3.slice(0, 64)) {
+        if (numbers.length >= 3) break;
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const n = validDrawNumber(entry.number);
+        if (n === null || numbers.includes(n)) continue;
+        const score = scoreOf(entry);
+        numbers.push(n);
+        scores.push(score);
+        probabilities.push(score === null ? null : clampPct(score * 100));
+      }
+    }
+    if (!numbers.length) {
+      clearPrediction('No prediction — server returned no usable prediction.');
+      return;
+    }
+    if (predictionTargetExpired(targetIssue)) {
+      clearPrediction(
+        `No prediction — period ${String(targetIssue).slice(-6)} ` +
+        'already drawn; prediction expired.');
+      return;
+    }
+    const bestNumber = numbers[0];
+    const bestScore = scores[0];
+    const patterns = (json.patterns && typeof json.patterns === 'object' &&
+                      !Array.isArray(json.patterns)) ? json.patterns : {};
+    const patternTypeOf = p => (p && typeof p === 'object' &&
+      typeof p.pattern_type === 'string') ? p.pattern_type : '';
+    let pattern = String(patternTypeOf(patterns.color_patterns) ||
+                         patternTypeOf(patterns.size_patterns) || '—')
+      .replace(/[<>&"']/g, '').slice(0, 80) || '—';
+    const recentColors = Array.isArray(patterns.recent_colors)
+      ? patterns.recent_colors.slice(0, 64)
+          .filter(c => typeof c === 'string') : [];
+    if (recentColors.length && pattern !== '—') {
+      const first = recentColors[0].replace(/[<>&"']/g, '').slice(0, 20);
+      let streakLen = 0;
+      for (const c of recentColors) {
+        if (c.replace(/[<>&"']/g, '').slice(0, 20) === first) streakLen++;
+        else break;
+      }
+      if (streakLen >= 2 && first) pattern += ` (×${streakLen} ${first} streak)`;
+    }
+    const drawsUsed = Number(json.draws_used);
+    const normalized = {
+      number:        bestNumber,
+      numbers,
+      probabilities,
+      size:          SIZE_MAP[bestNumber],
+      color:         COLOR_FULL_MAP[bestNumber],
+      targetPeriod:  targetIssue ? String(targetIssue) : null,
+      game,
+      // Server-origin: counted by the server's global stats, never
+      // incremented locally, even if the mode flips to Direct before
+      // the target draw arrives.
+      origin:        'server',
+      confidence:    bestScore === null ? null : clampPct(bestScore * 100),
+      serverScore:   bestScore,
+      drawsUsed:     (Number.isFinite(drawsUsed) && drawsUsed >= 0)
+                       ? Math.floor(drawsUsed) : null,
+      calibrated:    json.calibrated === true,
+      pattern,
+      sources:       Array.isArray(json.sources)
+                       ? json.sources.slice(0, 64)
+                           .filter(x => typeof x === 'string' && x)
+                           .slice(0, 8)
+                       : []
+    };
+    if (!normalized.sources.length) normalized.sources = ['model API'];
+    activePred = normalized;
+    clearTimeout(predRetryTimer);
+    predRetryTimer = null;
+    renderPrediction(normalized, targetIssue, draws);
+  } catch (e) {
+    if (stale()) return;
+    console.error(e);
+    if (clientPredict(draws).status === 'ok') {
+      renderClientPrediction(draws, targetIssue, game);
+      return;
+    }
+    clearPrediction('No prediction — prediction API unreachable.');
+    scheduleFetchRetry(5000);
   }
-
-  const conf = Math.min(35 + Math.round((total / 30) * 20) + Math.floor(Math.random() * 10), 75);
-
-  return {
-    number:      best,
-    numbers:     top3.map(t => t.i),
-    probabilities: top3.map((t, i) => Math.max(conf - i * 9, 5)),
-    size:        SIZE_MAP[best],
-    color:       COLOR_FULL_MAP[best],
-    confidence:  conf,
-    pattern,
-    sources:     ['freq-inverse', 'streak-detect', 'local']
-  };
 }
 
 function renderPrediction(pred, targetIssue, draws) {
-  if (!pred) return;
+  if (predictionTargetExpired(targetIssue || (pred && pred.targetPeriod))) {
+    clearPrediction('No prediction — target period already drawn; ' +
+                    'prediction expired.');
+    return;
+  }
+  const n = pred ? validDrawNumber(pred.number) : null;
+  if (n === null) {
+    clearPrediction('No prediction — server returned no usable prediction.');
+    return;
+  }
+  const sz   = SIZE_MAP[n];
+  const col  = COLOR_FULL_MAP[n];
+  const conf = (pred.confidence === null || pred.confidence === undefined ||
+                !Number.isFinite(Number(pred.confidence)))
+    ? null : clampPct(pred.confidence);
+  const pat  = pred.pattern ?? '—';
+  const pairs = [];
+  if (Array.isArray(pred.numbers)) {
+    pred.numbers.forEach((num, idx) => {
+      const valid = validDrawNumber(num);
+      if (valid !== null && pairs.length < 3) {
+        pairs.push({ num: valid,
+                     pct: Array.isArray(pred.probabilities)
+                       ? pred.probabilities[idx] : null });
+      }
+    });
+  }
+  if (!pairs.length) pairs.push({ num: n, pct: conf });
 
-  // Normalise API response (handles both server format and local format)
-  const n   = pred.number ?? pred.predicted_number ?? pred.top1 ?? 5;
-  const sz  = pred.size  ?? pred.predicted_size  ?? SIZE_MAP[n];
-  const col = pred.color ?? pred.predicted_color ?? COLOR_FULL_MAP[n];
-  const conf= pred.confidence ?? pred.confidence_score ?? 50;
-  const pat = pred.pattern ?? pred.detected_pattern ?? '—';
-
-  // nums: always ensure we have a real array
-  let nums = [];
-  if (Array.isArray(pred.numbers) && pred.numbers.length)             nums = pred.numbers;
-  else if (Array.isArray(pred.top_numbers) && pred.top_numbers.length) nums = pred.top_numbers;
-  else if (n !== undefined)                                             nums = [n, (n+1)%10, (n+2)%10];
-
-  const probs = pred.probabilities ?? pred.top_probabilities ?? nums.map((_,i) => Math.max(conf - i*9, 5));
-
-  document.getElementById('pred-issue').textContent  = `#${String(targetIssue).slice(-6)}`;
+  document.getElementById('pred-issue').textContent =
+    targetIssue ? `#${String(targetIssue).slice(-6)}` : '—';
   document.getElementById('pred-ball').className     = `pred-ball-big ${ballClass(n)}`;
   document.getElementById('pred-ball').textContent   = n;
   document.getElementById('pred-size').textContent   = sz;
   document.getElementById('pred-color').textContent  = col;
-  document.getElementById('pred-conf-pct').textContent = `${conf}%`;
-  document.getElementById('pred-conf-bar').style.width      = `${conf}%`;
-  document.getElementById('pred-conf-bar').style.background = conf >= 60 ? 'var(--neon)' : conf >= 40 ? 'var(--gold)' : 'var(--red)';
-  document.getElementById('pred-pattern').textContent = pat;
+  document.getElementById('pred-conf-pct').textContent =
+    conf === null ? '—' : `${conf}%`;
+  document.getElementById('pred-conf-bar').style.width =
+    conf === null ? '0%' : `${Math.max(0, Math.min(100, conf))}%`;
+  document.getElementById('pred-conf-bar').style.background =
+    conf === null ? 'var(--dim)'
+    : conf >= 60 ? 'var(--neon)' : conf >= 40 ? 'var(--gold)' : 'var(--red)';
+  document.getElementById('pred-pattern').textContent = String(pat).slice(0, 120);
 
-  // Top-3
-  document.getElementById('pred-top3').innerHTML = nums.slice(0,3).map((num, idx) => {
-    const pct = probs[idx] ?? Math.max(conf - idx * 9, 5);
+  document.getElementById('pred-top3').innerHTML = pairs.map(({ num, pct }) => {
     return `<div class="top3-chip">
       <span class="ball ball-sm ${ballClass(num)}">${num}</span>
       <span class="text-xs">${SIZE_MAP[num]}</span>
-      <span class="text-xs text-dim">${pct}%</span>
+      <span class="text-xs text-dim">${clampPct(pct) === null ? '—' : clampPct(pct) + '%'}</span>
     </div>`;
   }).join('');
 
-  // Sources
-  const sources = pred.sources || pred.models || ['local'];
-  document.getElementById('pred-sources').innerHTML = sources.map(s =>
-    `<span class="source-pill">${s}</span>`
+  const sources = (Array.isArray(pred.sources) && pred.sources.length)
+    ? pred.sources : ['model API'];
+  document.getElementById('pred-sources').innerHTML = sources.map(src =>
+    `<span class="source-pill">${escapeHtml(src)}</span>`
   ).join('');
 
-  // Update bet display now that activePred is populated
-  updateBet(col, sz);
+  const tracker = document.getElementById('accuracy-last');
+  if (tracker && pred.targetPeriod) {
+    tracker.textContent =
+      `Awaiting result for period ${String(pred.targetPeriod).slice(-6)} ` +
+      `(predicted ${n} · ${sz} · ${col}).`;
+  }
 }
 
 /* ══════════════════════════════════════════════
    PREDICTION EVALUATION
 ══════════════════════════════════════════════ */
-function evaluatePrediction(actualNum) {
+function evaluatePrediction(actualNum, actualPeriod) {
   if (!activePred) return;
-  const predNums = activePred.numbers || [activePred.number];
+  if (actualPeriod !== undefined && activePred.targetPeriod &&
+      normalisePeriod(actualPeriod) !== normalisePeriod(activePred.targetPeriod)) {
+    return; // never score against a non-target draw
+  }
+  if (validDrawNumber(actualNum) === null) return;
+  // Capture-and-clear BEFORE scoring: a second evaluate for the same
+  // period (duplicate poll, re-render) finds no active prediction and
+  // cannot double-count the result.
+  const pred = activePred;
+  activePred = null;
+  const predNums = (Array.isArray(pred.numbers) && pred.numbers.length)
+    ? pred.numbers : [pred.number];
   const aSize    = SIZE_MAP[actualNum];
-  const aCol     = COLOR_MAP[actualNum];  // base color only
-  const predCol  = (activePred.color || '').toLowerCase();
-  const predSize = (activePred.size  || '').toLowerCase();
+  const predSize = (SIZE_MAP[pred.number] || '').toLowerCase();
 
   const ev = {
     num:   predNums.includes(actualNum),
-    primaryNum: actualNum === activePred.number,
+    primaryNum: actualNum === pred.number,
     size:  predSize === aSize.toLowerCase(),
-    color: predCol.includes(aCol.toLowerCase())
+    color: colorPredictionHits(COLOR_FULL_MAP[pred.number], actualNum)
   };
 
-  // Push the whole evaluation object to front for Matrix display
+  // Score by the prediction's origin, not the current mode: the mode
+  // may have flipped since the prediction was made, and keying off it
+  // would lose Direct predictions (overwritten by global stats) or
+  // inflate the global bucket with a Server prediction.
+  if (pred.origin === 'client') {
+    clientStats.total++;
+    clientStats.num[ev.num ? 'hit' : 'miss']++;
+    clientStats.size[ev.size ? 'hit' : 'miss']++;
+    clientStats.color[ev.color ? 'hit' : 'miss']++;
+    renderStats();
+  }
   rowResults.unshift(ev);
   if (rowResults.length > 30) rowResults.pop();
 
-  settleBet(ev);
+  // Read-only hit/miss summary; nothing is settled and no funds move.
+  const tracker = document.getElementById('accuracy-last');
+  if (tracker) {
+    const mark = hit => hit ? 'hit' : 'miss';
+    tracker.textContent =
+      `Period ${String(actualPeriod ?? pred.targetPeriod ?? '').slice(-6)}: ` +
+      `drew ${actualNum} — number ${mark(ev.num)}, size ${mark(ev.size)}, ` +
+      `color ${mark(ev.color)} (predicted ${pred.number}).`;
+  }
 }
 
 // Global Stats fetch
 async function fetchGlobalStats() {
+  // Generation guard: only the latest stats fetch for the current game
+  // may write stats; a slow response for a previous game/poll is dropped.
+  const seq = ++statsSeq;
+  const gen = gameGen;
+  const game = currentGame;
+  const stale = () => seq !== statsSeq || gen !== gameGen ||
+                      game !== currentGame;
+  const resetStats = () => {
+    if (stale()) return;
+    stats.total = 0;
+    stats.num = { hit: 0, miss: 0 };
+    stats.size = { hit: 0, miss: 0 };
+    stats.color = { hit: 0, miss: 0 };
+    renderStats();
+  };
+  const count = v => {
+    const n = Number(v);
+    return (Number.isFinite(n) && n >= 0) ? Math.floor(n) : 0;
+  };
   try {
-    const res = await fetch(`${MODEL_API}/api/stats?game=${currentGame}&_t=${Date.now()}`);
-    if (res.ok) {
-      const json = await res.json();
-      if (json.status === 'success' && json.data) {
-        const d = json.data;
-        if (d.total_predictions > 0) {
-          stats.total = d.total_predictions;
-          stats.num.hit = d.number_hit || 0;
-          stats.num.miss = d.number_miss || 0;
-          stats.color.hit = d.color_hit || 0;
-          stats.color.miss = d.color_miss || 0;
-          stats.size.hit = d.size_hit || 0;
-          stats.size.miss = d.size_miss || 0;
-          renderStats();
-        }
-      }
+    const res = await fetch(`${MODEL_API}/api/stats?game=${game}&_t=${Date.now()}`);
+    const json = await res.json().catch(() => null);
+    if (stale()) return;
+    if (!res.ok || !json || typeof json !== 'object' ||
+        json.status === 'insufficient_data' || !json.data ||
+        typeof json.data !== 'object') {
+      resetStats();
+      return;
     }
-  } catch(e) {
+    const d = json.data;
+    const total = Number(d.total_predictions);
+    if (!Number.isFinite(total) || total <= 0) { resetStats(); return; }
+    stats.total = Math.floor(total);
+    stats.num.hit = count(d.number_hit);
+    stats.num.miss = count(d.number_miss);
+    stats.color.hit = count(d.color_hit);
+    stats.color.miss = count(d.color_miss);
+    stats.size.hit = count(d.size_hit);
+    stats.size.miss = count(d.size_miss);
+    renderStats();
+  } catch (e) {
+    if (stale()) return;
     console.error("fetchGlobalStats error", e);
+    resetStats();
   }
 }
 
@@ -841,195 +2086,44 @@ async function fetchGlobalStats() {
    STATS
 ══════════════════════════════════════════════ */
 function renderStats() {
-  const pct = (h, m) => m + h === 0 ? '0%' : Math.round(h / (h + m) * 100) + '%';
-  document.getElementById('stat-total').textContent    = stats.total;
-  document.getElementById('stat-num-acc').textContent  = pct(stats.num.hit, stats.num.miss);
-  document.getElementById('stat-size-acc').textContent = pct(stats.size.hit, stats.size.miss);
-  document.getElementById('stat-color-acc').textContent= pct(stats.color.hit, stats.color.miss);
-  document.getElementById('stat-num-sub').textContent  = `${stats.num.hit} H / ${stats.num.miss} M`;
-  document.getElementById('stat-size-sub').textContent = `${stats.size.hit} H / ${stats.size.miss} M`;
-  document.getElementById('stat-color-sub').textContent = `${stats.color.hit} H / ${stats.color.miss} M`;
+  // Displayed accuracy = locally counted client-model predictions,
+  // plus the server/global bucket in Server mode. In Direct mode the
+  // global bucket (possibly stale from an earlier Server period) is
+  // not shown, and the label says these are local, session-only stats.
+  const showGlobal = dataMode === 'server';
+  const combined = { total: clientStats.total + (showGlobal ? stats.total : 0) };
+  for (const k of ['num', 'size', 'color']) {
+    combined[k] = {
+      hit: clientStats[k].hit + (showGlobal ? stats[k].hit : 0),
+      miss: clientStats[k].miss + (showGlobal ? stats[k].miss : 0),
+    };
+  }
+  const label = document.getElementById('stat-total-sub');
+  if (label) {
+    label.textContent = !showGlobal
+      ? 'Local accuracy (this session; resets on reload/game switch)'
+      : clientStats.total
+        ? 'Global Accuracy Server + local client-model'
+        : 'Global Accuracy Server';
+  }
+  // No samples means '—' / insufficient data, never a fabricated 0%.
+  const pct = (h, m) => (h + m) === 0 ? '—' : Math.round(h / (h + m) * 100) + '%';
+  const sub = (h, m) => (h + m) === 0 ? 'insufficient data' : `${h} H / ${m} M`;
+  document.getElementById('stat-total').textContent    = combined.total;
+  document.getElementById('stat-num-acc').textContent  = pct(combined.num.hit, combined.num.miss);
+  document.getElementById('stat-size-acc').textContent = pct(combined.size.hit, combined.size.miss);
+  document.getElementById('stat-color-acc').textContent= pct(combined.color.hit, combined.color.miss);
+  document.getElementById('stat-num-sub').textContent  = sub(combined.num.hit, combined.num.miss);
+  document.getElementById('stat-size-sub').textContent = sub(combined.size.hit, combined.size.miss);
+  document.getElementById('stat-color-sub').textContent = sub(combined.color.hit, combined.color.miss);
 
-  // Color acc
   ['num','size','color'].forEach(k => {
     const el = document.getElementById(`stat-${k}-acc`);
-    const v  = parseInt(el.textContent);
+    const samples = combined[k].hit + combined[k].miss;
+    if (samples === 0) { el.className = 'stat-val'; return; }
+    const v = Math.round(combined[k].hit / samples * 100);
     el.className = `stat-val ${v >= 60 ? 'val-green' : v >= 40 ? 'val-gold' : 'val-red'}`;
   });
-}
-
-/* ══════════════════════════════════════════════
-   BET ASSISTANT
-══════════════════════════════════════════════ */
-function applyBetSettings() {
-  const newBal = parseInt(document.getElementById('bet-balance-input').value);
-  const newBase = parseInt(document.getElementById('bet-stake-input').value);
-  if (!isNaN(newBal) && newBal > 0) bet.balance = newBal;
-  if (!isNaN(newBase) && newBase > 0) { bet.baseStake = newBase; bet.stake = newBase; bet.step = 0; }
-  savePersisted();
-  updateBetDisplay();
-}
-
-/* Total money placed on the table this round */
-function getTotalOutlay() {
-  const type = document.getElementById('bet-type').value;
-  return type === 'number' ? bet.stake * 3 : bet.stake;
-}
-
-function updateBetDisplay() {
-  if (!activePred) return;
-  const type  = document.getElementById('bet-type').value;
-  const stake = bet.stake;
-  const nums  = (activePred.numbers || [activePred.number]).slice(0, 3);
-  const sz    = activePred.size  || '?';
-  const col   = activePred.color || '?';
-  const conf  = activePred.confidence || 0;
-  const total = getTotalOutlay();
-
-  const sureShotOn = document.getElementById('bet-sureshot-toggle').checked;
-  const sureShotMin = parseInt(document.getElementById('bet-sureshot-min').value);
-
-  // ── Sure Shot Filter Logic ────────────────────────────────────
-  if (sureShotOn && conf < sureShotMin) {
-    bet.isSkipped = true;
-    document.getElementById('bet-plan-display').innerHTML = `
-      <div style="text-align:center;padding:12px 0;display:flex;flex-direction:column;gap:4px">
-        <span class="text-xs text-dim" style="letter-spacing:2px">SURE SHOT FILTER</span>
-        <span class="text-xs" style="color:var(--gold)">Confidence ${conf}% is below ${sureShotMin}% threshold</span>
-        <span class="text-xs" style="color:var(--red);font-weight:700">BET SKIPPED</span>
-      </div>`;
-    document.getElementById('bet-next-label').textContent = `Outlay: Rs 0  ·  Balance: Rs ${bet.balance}`;
-    return;
-  }
-  
-  bet.isSkipped = false;
-  let planHTML = '';
-
-  if (type === 'number') {
-    // ── 3 simultaneous number bets ──────────────────────────────
-    const winReturn = stake * 9;        // one hits → get 9× that one stake back
-    const netProfit = winReturn - total; // 9s − 3s = 6s
-    planHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span class="text-xs text-dim" style="letter-spacing:2px">BET PLAN · 3 NUMBERS</span>
-        <span class="text-xs text-dim">×3 entries</span>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        ${nums.map(n => `
-          <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.04);border:1px solid var(--border2);border-radius:6px;padding:4px 8px">
-            <span class="ball ball-sm ${ballClass(n)}" style="width:20px;height:20px;line-height:20px;font-size:11px">${n}</span>
-            <span class="text-xs text-gold">Rs ${stake}</span>
-          </div>`).join('')}
-      </div>
-      <div style="border-top:1px solid var(--border2);padding-top:6px;display:flex;flex-direction:column;gap:3px">
-        <div style="display:flex;justify-content:space-between">
-          <span class="text-xs text-dim">TOTAL OUTLAY</span>
-          <span class="text-xs" style="color:var(--red)">−Rs ${total}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between">
-          <span class="text-xs text-dim">IF ANY HITS (9×)</span>
-          <span class="text-xs text-neon">+Rs ${netProfit} profit</span>
-        </div>
-        <div style="display:flex;justify-content:space-between">
-          <span class="text-xs text-dim">IF MISS → NEXT STAKE</span>
-          <span class="text-xs text-gold">Rs ${stake * 3} × 3 = Rs ${stake * 9} total</span>
-        </div>
-      </div>`;
-
-  } else {
-    // ── Single color/size bet ────────────────────────────────────
-    const label     = type === 'size' ? `Size: ${sz}` : `Color: ${col}`;
-    const winReturn = +(stake * 1.95).toFixed(2);
-    const netProfit = +(stake * 0.95).toFixed(2);
-    planHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span class="text-xs text-dim" style="letter-spacing:2px">BET PLAN · ${type.toUpperCase()}</span>
-        <span class="text-xs text-dim">×1 entry</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;margin-bottom:8px">
-        <span class="text-xs" style="flex:1;font-weight:700">${label}</span>
-        <span class="text-xs text-gold">Rs ${stake}</span>
-        <span class="text-xs text-dim">→</span>
-        <span class="text-xs text-neon">Rs ${winReturn}</span>
-      </div>
-      <div style="border-top:1px solid var(--border2);padding-top:6px;display:flex;flex-direction:column;gap:3px">
-        <div style="display:flex;justify-content:space-between">
-          <span class="text-xs text-dim">NET PROFIT (win)</span>
-          <span class="text-xs text-neon">+Rs ${netProfit}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between">
-          <span class="text-xs text-dim">IF MISS → NEXT STAKE</span>
-          <span class="text-xs text-gold">Rs ${stake * 3}</span>
-        </div>
-      </div>`;
-  }
-
-  document.getElementById('bet-plan-display').innerHTML = planHTML;
-  document.getElementById('bet-next-label').textContent =
-    `Outlay: Rs ${total}  ·  Balance: Rs ${bet.balance}`;
-}
-
-function updateBet(col, sz) {
-  document.getElementById('bet-balance-input').value = bet.balance;
-  document.getElementById('bet-stake-input').value   = bet.baseStake;
-  updateBetDisplay();
-}
-
-function settleBet(ev) {
-  if (bet.isSkipped) {
-    document.getElementById('bet-last').innerHTML =
-      `<span class="text-dim" style="font-size:11px">⚖ Bet skipped (Sure Shot Filter)</span>`;
-    return;
-  }
-
-  const type  = document.getElementById('bet-type').value;
-  const stake = bet.stake;
-
-  let won, totalCost, netProfit, lostStr, wonStr;
-
-  if (type === 'number') {
-    // ── Number: bet stake on EACH of top-3 ──────────────────────
-    // Win = any of top-3 hits (ev.num). Return = 9×stake on winning ticket.
-    // Net profit = 9×stake − 3×stake = 6×stake
-    totalCost = stake * 3;
-    won       = ev.num;  // any of top-3 hit
-    netProfit = stake * 9 - totalCost;  // = 6×stake
-    wonStr    = `✔ WON +Rs ${netProfit}  (9×${stake} − 3×${stake})`;
-    lostStr   = `✘ LOST −Rs ${totalCost}  (3 bets × Rs ${stake})`;
-
-  } else {
-    // ── Color / Size: single bet at 1.95× ───────────────────────
-    totalCost = stake;
-    won       = type === 'size' ? ev.size : ev.color;
-    netProfit = +(stake * 0.95).toFixed(2);
-    wonStr    = `✔ WON +Rs ${netProfit}  (1.95×${stake})`;
-    lostStr   = `✘ LOST −Rs ${totalCost}`;
-  }
-
-  if (won) {
-    bet.balance = +(bet.balance + netProfit).toFixed(2);
-    bet.step    = 0;
-    bet.stake   = bet.baseStake;
-    document.getElementById('bet-last').innerHTML =
-      `<span class="text-neon" style="font-size:11px">${wonStr}</span>`;
-  } else {
-    bet.balance = +(bet.balance - totalCost).toFixed(2);
-    bet.step++;
-    // ── 3× Martingale ──────────────────────────────────────────
-    const nextStake  = stake * 3;
-    const nextOutlay = type === 'number' ? nextStake * 3 : nextStake;
-    // Safety cap: don't let outlay exceed 40% of remaining balance
-    const cap = Math.max(bet.baseStake, Math.floor(bet.balance * 0.4 / (type === 'number' ? 3 : 1)));
-    bet.stake = Math.min(nextStake, cap);
-    document.getElementById('bet-last').innerHTML =
-      `<span class="text-red" style="font-size:11px">${lostStr}</span>`;
-  }
-
-  bet.balance = Math.max(0, bet.balance);
-  savePersisted();
-  document.getElementById('bet-balance-input').value = bet.balance;
-  document.getElementById('bet-next-label').textContent =
-    `Outlay: Rs ${getTotalOutlay()}  ·  Balance: Rs ${bet.balance}`;
 }
 
 /* ══════════════════════════════════════════════
@@ -1053,7 +2147,7 @@ function countBy(key) {
 function countNums() {
   const c = {};
   for (let i = 0; i <= 9; i++) c[i] = 0;
-  gData.forEach(r => c[r.number]++);
+  gData.forEach(r => { if (validDrawNumber(r.number) !== null) c[r.number]++; });
   return c;
 }
 
@@ -1076,15 +2170,18 @@ function renderBars(el, counts, colors) {
     const p   = tot ? Math.round(v/tot*100) : 0;
     const col = colors[k] || 'var(--dim)';
     return `<div class="brow">
-      <span class="blbl">${k}</span>
-      <div class="btrk"><div class="bfil" style="width:${p}%;background:${col}">${v}</div></div>
+      <span class="blbl">${escapeHtml(k)}</span>
+      <div class="btrk"><div class="bfil" style="width:${p}%;background:${col}">${Number(v) || 0}</div></div>
       <span class="bpct" style="color:${col}">${p}%</span>
     </div>`;
   }).join('');
 }
 
 function renderColorBars() {
-  renderBars('color-bars', countBy('color'), { Red:'var(--red)', Green:'var(--neon)', Violet:'var(--violet)' });
+  const counts = countBy('color');
+  // 0 and 5 are also Violet; without this the Violet bar never populates.
+  counts.Violet = gData.filter(r => r.number === 0 || r.number === 5).length;
+  renderBars('color-bars', counts, { Red:'var(--red)', Green:'var(--neon)', Violet:'var(--violet)' });
 }
 function renderSizeBars() {
   renderBars('size-bars', countBy('size'), { Big:'var(--gold)', Small:'var(--cyan)' });
@@ -1125,27 +2222,31 @@ function renderStreaks() {
 }
 
 function renderMLScore() {
-  if (!gData.length) return;
-  const last = gData[0];
-  const pw   = last.pattern === 'Repeat' ? 0.7 : 0.3;
-  const rt   = last.streak  > 2 ? 0.5 : 0.2;
-  const mp   = 0.25;
-  const score= (pw * 0.5) + (rt * 0.3) + (mp * 0.2);
-  const pct  = Math.round(score * 100);
-  document.getElementById('ml-score-content').innerHTML = `
+  const el = document.getElementById('ml-score-content');
+  if (!el) return;
+  const score = activePred ? activePred.serverScore : null;
+  if (score === null || score === undefined || !Number.isFinite(Number(score))) {
+    el.innerHTML = '<span class="text-dim text-xs">Model score not available — ' +
+      'no value for the current prediction.</span>';
+    return;
+  }
+  const value = Number(score);
+  const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
+  const draws = (activePred.drawsUsed === null || activePred.drawsUsed === undefined)
+    ? 'not available' : activePred.drawsUsed;
+  el.innerHTML = `
     <div class="flex gap-4">
       <div style="flex:1">
-        <div class="text-xs text-dim" style="margin-bottom:6px;letter-spacing:2px">HYBRID SCORE</div>
-        <div class="font-orb" style="font-size:32px;color:var(--neon)">${score.toFixed(2)}</div>
+        <div class="text-xs text-dim" style="margin-bottom:6px;letter-spacing:2px">MODEL SCORE (UNCALIBRATED)</div>
+        <div class="font-orb" style="font-size:32px;color:var(--neon)">${Math.max(0, Math.min(1, value)).toFixed(2)}</div>
         <div class="conf-track mt-2"><div class="conf-fill" style="width:${pct}%;background:var(--neon)"></div></div>
-        <div class="text-xs text-dim mt-2">${pct}% confidence</div>
+        <div class="text-xs text-dim mt-2">Uncalibrated score, not a measured probability or accuracy.</div>
       </div>
       <div>
-        <div class="text-xs text-dim" style="margin-bottom:6px;letter-spacing:2px">INPUTS</div>
-        <div class="text-xs mt-2">Pattern weight: <span class="text-gold">${pw.toFixed(2)}</span></div>
-        <div class="text-xs mt-2">Trend weight:   <span class="text-cyan">${rt.toFixed(2)}</span></div>
-        <div class="text-xs mt-2">LSTM prob:      <span class="text-neon">${mp.toFixed(2)}</span></div>
-        <div class="text-xs text-dim mt-3">Based on ${gData.length} draws · ⚠ For analysis only</div>
+        <div class="text-xs text-dim" style="margin-bottom:6px;letter-spacing:2px">PREDICTION INPUTS</div>
+        <div class="text-xs mt-2">Draws used: <span class="text-gold">${escapeHtml(draws)}</span></div>
+        <div class="text-xs mt-2">Calibrated: <span class="text-cyan">${activePred.calibrated ? 'yes' : 'no'}</span></div>
+        <div class="text-xs text-dim mt-3">⚠ For analysis only</div>
       </div>
     </div>`;
 }
@@ -1157,66 +2258,47 @@ function renderHistoryTable() {
   const tb = document.getElementById('hist-body');
   document.getElementById('hist-count').textContent = `${gData.length} records`;
   tb.innerHTML = gData.slice(0, 200).map((r, i) => {
-    const bc = r.color === 'Red' ? 'br' : r.color === 'Green' ? 'bg' : 'bv';
+    const bc = ballClass(r.number);
     return `<tr>
       <td class="text-dim2">${i + 1}</td>
-      <td class="text-dim2 text-xs">${String(r.issue).slice(-6)}</td>
+      <td class="text-dim2 text-xs">${escapeHtml(String(r.issue).slice(-6))}</td>
       <td><span class="ball ball-sm ${bc}">${r.number}</span></td>
-      <td><span class="bdg bdg-${r.color[0].toLowerCase()}">${r.color}</span></td>
-      <td><span class="bdg ${r.size==='Big'?'bdg-b':'bdg-s'}">${r.size}</span></td>
-      <td class="text-xs text-dim2">${r.streak}×</td>
-      <td class="text-xs text-dim2">${r.pattern}</td>
-      <td class="text-xs text-dim2">${r.time || '—'}</td>
+      <td><span class="bdg bdg-${escapeHtml(String(r.color || '?')[0].toLowerCase())}">${escapeHtml(COLOR_FULL_MAP[r.number] || '—')}</span></td>
+      <td><span class="bdg ${r.size==='Big'?'bdg-b':'bdg-s'}">${escapeHtml(r.size || '—')}</span></td>
+      <td class="text-xs text-dim2">${escapeHtml(r.streak)}×</td>
+      <td class="text-xs text-dim2">${escapeHtml(r.pattern)}</td>
+      <td class="text-xs text-dim2">${escapeHtml(r.time || '—')}</td>
     </tr>`;
   }).join('');
-}
-
-/* ══════════════════════════════════════════════
-   DISCORD WEBHOOK INTEGRATION
-══════════════════════════════════════════════ */
-async function dispatchDiscordWebhook(period) {
-  const sureShotOn = document.getElementById('bet-sureshot-toggle')?.checked;
-  const sureShotMin = parseInt(document.getElementById('bet-sureshot-min')?.value || 85);
-  const conf = activePred.confidence || 0;
-
-  // Only trigger if it's considered a Sure Shot
-  if (sureShotOn && conf >= sureShotMin) {
-    const type = document.getElementById('bet-type').value;
-    const outlayStr = document.getElementById('bet-next-label').textContent;
-    let outlay = 0;
-    const m = outlayStr.match(/Rs (\d+)/);
-    if (m) { outlay = parseInt(m[1]); }
-    
-    const payload = {
-        period: String(period),
-        pred_data: activePred,
-        bet_plan: { type: type, outlay: outlay }
-    };
-
-    try {
-        await fetch(`${MODEL_API}/api/notify/discord`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload)
-        });
-        console.log("Discord Webhook sent for Sure Shot:", period);
-    } catch (e) {
-        console.error("Discord Webhook Error", e);
-    }
-  }
 }
 
 /* ══════════════════════════════════════════════
    GAME SWITCHER
 ══════════════════════════════════════════════ */
 function switchGame(game, btn) {
+  gameGen++;             // the ONLY place gameGen changes: invalidate
+                         // in-flight prediction/stats/history for the old game
+  clearTimeout(predRetryTimer);
+  predRetryTimer = null;
+  clearTimeout(pollTimer);
+  pollTimer = null;
+  pollBackoffMs = 0;
+  isFetching = false;    // fetchData() below starts the new game's poll;
+                         // the old poll's finally cannot clear its flag
   currentGame = game;
   document.querySelectorAll('.game-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn && btn.classList) btn.classList.add('active');
   lastIssue  = null;
   hasBooted  = false;
   gData      = [];
   rawDraws   = [];
+  rowResults.length = 0;
+  resetStatsBucket(stats);
+  resetStatsBucket(clientStats); // local stats are per game/session
+  renderStats();
+  const tracker = document.getElementById('accuracy-last');
+  if (tracker) tracker.textContent = 'No prediction scored yet.';
+  clearPrediction('No prediction — loading selected game.');
   fetchData();
 }
 
@@ -1236,20 +2318,22 @@ function renderAll() {
    BOOT
 ══════════════════════════════════════════════ */
 function initUI() {
-  // Restore bet inputs from persisted state
-  const bi = document.getElementById('bet-balance-input');
-  const si = document.getElementById('bet-stake-input');
-  if (bi) bi.value = bet.balance;
-  if (si) si.value = bet.baseStake;
-  document.getElementById('bet-next-label').textContent = `Next stake: Rs ${bet.stake}  ·  Balance: Rs ${bet.balance}`;
-  // Show persisted accuracy immediately
+  const input = document.getElementById('api-base-input');
+  if (input) input.value = safeStoredApiBase() || '';
+  const status = document.getElementById('api-base-status');
+  if (status) status.textContent = `Current API: ${MODEL_API}`;
   renderStats();
+  clearPrediction('No prediction — waiting for live draws.');
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) fetchData();
+    });
+  }
 }
 
 showView('home');
 initUI();
-fetchData();
-setInterval(fetchData, 3000);
+fetchData();  // schedulePoll() in its finally keeps polling per game
 </script>
 
 </body>
