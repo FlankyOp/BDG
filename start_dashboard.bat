@@ -13,7 +13,7 @@ REM ─── Check Python ─────────────────�
 python --version >nul 2>&1
 if errorlevel 1 (
     echo ERROR: Python not found in PATH.
-    echo Please install Python 3.9+ from https://www.python.org/
+    echo Please install Python 3.11+ from https://www.python.org/
     pause
     exit /b 1
 )

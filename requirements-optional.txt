@@ -1,0 +1,3 @@
+# Optional deep-sequence (LSTM) support. The system runs without torch,
+# falling back to the Markov/pattern engine.
+torch==2.5.1

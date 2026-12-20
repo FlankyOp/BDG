@@ -1,3 +1,4 @@
-flask
-requests
-torch
+# Canonical runtime dependencies (bdg_predictor/requirements.txt mirrors this).
+# Flask/flask-cors were removed with the duplicate root server.
+requests==2.32.3
+firebase-admin==6.6.0

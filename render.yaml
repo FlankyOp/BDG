@@ -1,16 +1,19 @@
-# BDG AI Bot - Zero Configuration Blueprint
-# Deploy to Render.com with 1-click
-
+# Render blueprint. Secrets are sync:false - set them in the Render
+# dashboard, never in this file.
 services:
   - type: web
     name: bdg-ai-predictor
     runtime: docker
     plan: free
-    region: singapore # Closest to BDG servers for low latency
+    region: singapore
     envVars:
       - key: DISCORD_WEBHOOK_URL
-        value: "https://discord.com/api/webhooks/1485272931205648606/joQ2aK6ADchkwALHDIRzBn5BOvJ8VKeb25BSZ3LqLY3pIYW68I3SyKibZ0P4R1T8lgXq"
-    # Port 8787 for the predicting API + BOT
-    # Note: Render Free tier handles the heavy lifting, 
-    # but the background monitoring (Discord) requires the 'Background Worker' plan 
-    # if you want it 24/7 without a dashboard tab open.
+        sync: false
+      - key: DISCORD_MONITOR_ENABLED
+        value: "false"
+      - key: DISCORD_NOTIFY_ENABLED
+        value: "false"
+      - key: DISCORD_NOTIFY_TOKEN
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

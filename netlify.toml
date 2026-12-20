@@ -1,2 +1,4 @@
+# Publish ONLY static dashboard files, never the Python source tree.
 [build]
-publish = "bdg_predictor"
+  command = "mkdir -p public && cp bdg_predictor/dashboard.html public/index.html && cp bdg_predictor/dashboard.html public/dashboard.html && cp bdg_predictor/dashboard.css public/dashboard.css"
+  publish = "public"

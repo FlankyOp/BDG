@@ -1,0 +1,19 @@
+{
+  "fieldOverrides": [],
+  "indexes": [
+    {
+      "collectionGroup": "bdg_history",
+      "fields": [
+        {
+          "fieldPath": "game_code",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "period_num",
+          "order": "DESCENDING"
+        }
+      ],
+      "queryScope": "COLLECTION"
+    }
+  ]
+}
